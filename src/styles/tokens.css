@@ -1,0 +1,70 @@
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  src: url('../assets/fonts/zen-maru-gothic-900.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('../assets/fonts/nunito-900.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #151515;
+  --paper: #fff;
+  --muted: #4b4b4b;
+  --line: #d9d9d9;
+
+  --yellow: #ffd93b;
+  --yellow-soft: #fff3b0;
+  --pink: #ff5d8f;
+  --pink-soft: #ffd3e0;
+  --sky: #a9d6ff;
+  --sky-soft: #e3f1ff;
+  --mint: #a8edcf;
+
+  --font-heading:
+    'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP',
+    sans-serif;
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Segoe UI',
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.15rem;
+  --text-xl: clamp(1.3rem, 1.15rem + 0.6vw, 1.6rem);
+  --text-2xl: clamp(1.6rem, 1.3rem + 1.4vw, 2.3rem);
+  --text-3xl: clamp(2.2rem, 1.4rem + 3.6vw, 4rem);
+
+  --leading: 1.8;
+  --features: 'palt';
+
+  --gutter: clamp(16px, 4vw, 40px);
+  --width: 1120px;
+  --inline: max(var(--gutter), calc((100% - var(--width)) / 2));
+  --block: clamp(48px, 7vw, 88px);
+  --bar: 64px;
+
+  --border: 3px solid var(--ink);
+  --border-thin: 2px solid var(--ink);
+  --radius-s: 10px;
+  --radius: 16px;
+  --radius-l: 22px;
+  --shadow: 5px 5px 0 var(--ink);
+  --shadow-l: 8px 8px 0 var(--ink);
+}
+
+:root:lang(en),
+:root:lang(ru) {
+  --font-heading: 'Nunito', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --leading: 1.65;
+  --features: normal;
+}

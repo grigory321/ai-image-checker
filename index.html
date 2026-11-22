@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffd93b" />
+    <meta name="description" data-i18n-content="meta.description" />
+    <title data-i18n="meta.title"></title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#drop" data-i18n="meta.skip"></a>
+
+    <header class="bar">
+      <a class="bar__name" href="#top" data-i18n="meta.name"></a>
+      <nav class="bar__nav" data-i18n-label="nav.label">
+        <a href="#how" data-i18n="nav.how"></a>
+        <a href="#scope" data-i18n="nav.scope"></a>
+        <a href="#notes" data-i18n="nav.notes"></a>
+        <a href="#faq" data-i18n="nav.faq"></a>
+      </nav>
+      <div class="lang" role="group" data-i18n-label="meta.language">
+        <button type="button" data-lang="ja" lang="ja" aria-label="日本語">
+          <span>日本語</span><span>JA</span>
+        </button>
+        <button type="button" data-lang="en" lang="en" aria-label="English">
+          <span>English</span><span>EN</span>
+        </button>
+        <button type="button" data-lang="ru" lang="ru" aria-label="Русский">
+          <span>Русский</span><span>RU</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <h1 class="hero__title" id="hero-title" data-i18n="hero.title"></h1>
+          <p class="hero__lead" data-i18n="hero.lead"></p>
+          <p class="hero__note" data-i18n="drop.privacy"></p>
+        </div>
+
+        <div class="drop" id="drop" tabindex="0" role="button" data-i18n-label="drop.label">
+          <input id="file" type="file" accept="image/*" hidden />
+          <svg class="drop__icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 32V14m0 0-8 8m8-8 8 8M12 37h24" />
+          </svg>
+          <p class="drop__title" data-i18n="drop.title"></p>
+          <p class="drop__hint" data-i18n="drop.hint"></p>
+          <p class="drop__hint drop__hint--touch" data-i18n="drop.hintTouch"></p>
+          <div class="drop__actions">
+            <span class="button button--solid" data-i18n="drop.choose"></span>
+            <button class="button" id="demo" type="button" data-i18n="drop.sample"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="report" id="result" aria-live="polite" hidden></section>
+
+      <section class="block" id="how" aria-labelledby="how-title">
+        <h2 class="block__title" id="how-title" data-i18n="how.title"></h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="step__no" aria-hidden="true">1</span>
+            <svg class="glyph" viewBox="0 0 240 96" aria-hidden="true">
+              <path d="M8 8h150l22 22v58H8z" />
+              <path d="M158 8v22h22" />
+              <path class="glyph__dim" d="M28 36h70M28 52h104M28 68h52" />
+              <path class="glyph__hot" d="M92 68h60" />
+            </svg>
+            <h3 class="step__title" data-i18n="how.step1.title"></h3>
+            <p data-i18n="how.step1.text"></p>
+          </li>
+          <li class="step">
+            <span class="step__no" aria-hidden="true">2</span>
+            <svg class="glyph glyph--grid" viewBox="0 0 240 96" aria-hidden="true">
+              <rect class="glyph__hot" x="8" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="27" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="46" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="65" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="84" y="2" width="11" height="11" />
+              <rect class="glyph__hot" x="103" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="122" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="141" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="160" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="179" y="2" width="11" height="11" />
+              <rect class="glyph__hot" x="198" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="217" y="2" width="11" height="11" />
+              <rect class="glyph__dim" x="8" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="27" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="46" y="21" width="11" height="11" />
+              <rect class="glyph__hot" x="65" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="84" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="103" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="122" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="141" y="21" width="11" height="11" />
+              <rect class="glyph__hot" x="160" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="179" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="198" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="217" y="21" width="11" height="11" />
+              <rect class="glyph__dim" x="8" y="40" width="11" height="11" />
+              <rect class="glyph__hot" x="27" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="46" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="65" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="84" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="103" y="40" width="11" height="11" />
+              <rect class="glyph__hot" x="122" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="141" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="160" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="179" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="198" y="40" width="11" height="11" />
+              <rect class="glyph__hot" x="217" y="40" width="11" height="11" />
+              <rect class="glyph__dim" x="8" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="27" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="46" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="65" y="59" width="11" height="11" />
+              <rect class="glyph__hot" x="84" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="103" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="122" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="141" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="160" y="59" width="11" height="11" />
+              <rect class="glyph__hot" x="179" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="198" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="217" y="59" width="11" height="11" />
+              <rect class="glyph__dim" x="8" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="27" y="78" width="11" height="11" />
+              <rect class="glyph__hot" x="46" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="65" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="84" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="103" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="122" y="78" width="11" height="11" />
+              <rect class="glyph__hot" x="141" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="160" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="179" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="198" y="78" width="11" height="11" />
+              <rect class="glyph__dim" x="217" y="78" width="11" height="11" />
+            </svg>
+            <h3 class="step__title" data-i18n="how.step2.title"></h3>
+            <p data-i18n="how.step2.text"></p>
+          </li>
+          <li class="step">
+            <span class="step__no" aria-hidden="true">3</span>
+            <svg class="glyph" viewBox="0 0 240 96" aria-hidden="true">
+              <path class="glyph__hot glyph__bar" d="M8 18h208" />
+              <path class="glyph__bar" d="M8 48h140" />
+              <path class="glyph__dim glyph__bar" d="M8 78h72" />
+            </svg>
+            <h3 class="step__title" data-i18n="how.step3.title"></h3>
+            <p data-i18n="how.step3.text"></p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="block block--sky" id="scope" aria-labelledby="scope-title">
+        <h2 class="block__title" id="scope-title" data-i18n="scope.title"></h2>
+        <ul class="ledger">
+          <li class="ledger__row">
+            <h3 class="ledger__name">
+              <span data-i18n="scope.google.name"></span>
+              <small data-i18n="scope.google.also"></small>
+            </h3>
+            <p class="ledger__what" data-i18n="scope.google.what"></p>
+            <p class="ledger__when" data-i18n="scope.google.when"></p>
+          </li>
+          <li class="ledger__row">
+            <h3 class="ledger__name">
+              <span data-i18n="scope.openai.name"></span>
+              <small data-i18n="scope.openai.also"></small>
+            </h3>
+            <p class="ledger__what" data-i18n="scope.openai.what"></p>
+            <p class="ledger__when" data-i18n="scope.openai.when"></p>
+          </li>
+          <li class="ledger__row">
+            <h3 class="ledger__name">
+              <span data-i18n="scope.open.name"></span>
+              <small data-i18n="scope.open.also"></small>
+            </h3>
+            <p class="ledger__what" data-i18n="scope.open.what"></p>
+            <p class="ledger__when" data-i18n="scope.open.when"></p>
+          </li>
+          <li class="ledger__row">
+            <h3 class="ledger__name">
+              <span data-i18n="scope.tile.name"></span>
+              <small data-i18n="scope.tile.also"></small>
+            </h3>
+            <p class="ledger__what" data-i18n="scope.tile.what"></p>
+            <p class="ledger__when" data-i18n="scope.tile.when"></p>
+          </li>
+          <li class="ledger__row">
+            <h3 class="ledger__name">
+              <span data-i18n="scope.other.name"></span>
+              <small data-i18n="scope.other.also"></small>
+            </h3>
+            <p class="ledger__what" data-i18n="scope.other.what"></p>
+            <p class="ledger__when" data-i18n="scope.other.when"></p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="block" id="notes" aria-labelledby="notes-title">
+        <h2 class="block__title" id="notes-title" data-i18n="notes.title"></h2>
+        <div class="notes">
+          <article class="note">
+            <h3 class="note__title" data-i18n="notes.note1.title"></h3>
+            <p data-i18n="notes.note1.text"></p>
+          </article>
+          <article class="note">
+            <h3 class="note__title" data-i18n="notes.note2.title"></h3>
+            <p data-i18n="notes.note2.text"></p>
+          </article>
+          <article class="note">
+            <h3 class="note__title" data-i18n="notes.note3.title"></h3>
+            <p data-i18n="notes.note3.text"></p>
+          </article>
+        </div>
+        <p class="aside" data-i18n="notes.aside"></p>
+      </section>
+
+      <section class="block block--mint" id="faq" aria-labelledby="faq-title">
+        <h2 class="block__title" id="faq-title" data-i18n="faq.title"></h2>
+        <div class="faq">
+          <details class="faq__item">
+            <summary data-i18n="faq.q1.q"></summary>
+            <p data-i18n="faq.q1.a"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q2.q"></summary>
+            <p data-i18n="faq.q2.a"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q3.q"></summary>
+            <p data-i18n="faq.q3.a"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q4.q"></summary>
+            <p data-i18n="faq.q4.a"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q5.q"></summary>
+            <p data-i18n="faq.q5.a"></p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="foot__meta">
+        <p data-i18n="foot.privacy"></p>
+        <p data-i18n="foot.fonts"></p>
+        <a href="#top" data-i18n="foot.top"></a>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var NOTICES = {
+          ja: [
+            'このページは、ファイルを直接開いた状態（file://）では動きません。Web サーバー経由で開いてください。',
+            'このページはビルド前のソースなので、このままでは動きません。GitHub Pages で公開する場合は、Settings → Pages の Source を「GitHub Actions」にしてください。',
+          ],
+          en: [
+            'This page does not work when opened directly as a file (file://). Please open it through a web server.',
+            'This is the unbuilt source, so it does not work as is. To publish it with GitHub Pages, set Source to “GitHub Actions” under Settings → Pages.',
+          ],
+          ru: [
+            'Эта страница не работает, если открыть её как файл (file://). Откройте её через веб-сервер.',
+            'Это исходный код до сборки, в таком виде страница не работает. Чтобы опубликовать её на GitHub Pages, выберите «GitHub Actions» в поле Source (Settings → Pages).',
+          ],
+        };
+        var text = NOTICES[(navigator.language || '').slice(0, 2)] || NOTICES.en;
+
+        function notice(message) {
+          var box = document.createElement('p');
+          box.className = 'notice';
+          box.textContent = message;
+          document.body.insertBefore(box, document.body.firstChild);
+        }
+
+        if (location.protocol === 'file:') {
+          document.addEventListener('DOMContentLoaded', function () {
+            notice(text[0]);
+          });
+          return;
+        }
+
+        window.addEventListener('load', function () {
+          if (!document.querySelector('script[type="module"][src$=".ts"]')) return;
+
+          setTimeout(function () {
+            if (!document.documentElement.getAttribute('data-app')) notice(text[1]);
+          }, 300);
+        });
+      })();
+    </script>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+* text=auto
+
+*.bin binary
+*.woff2 binary
+*.png binary
+
+package-lock.json linguist-generated
