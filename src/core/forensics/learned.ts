@@ -115,30 +115,27 @@ export interface Learnt {
 async function views(colour: Colour, infer: Infer): Promise<Learnt> {
   if (Math.min(colour[0].width, colour[0].height) < PATCH * 2) return { measures: [] };
 
+  const crops = CENTRES.map((centre) => crop(colour, centre));
+  const clean: Float32Array[] = [];
   const average = new Float32Array(WIDTH);
   let stability = 0;
-  let error = 0;
-  let similarity = 0;
 
-  for (const [index, centre] of CENTRES.entries()) {
-    const image = crop(colour, centre);
-    const [rebuilt] = await infer('taesd', image, [1, 3, ROUND_TRIP, ROUND_TRIP]);
-    const clean = await tokens(inner(image), infer);
+  for (const [index, image] of crops.entries()) {
     const noisy = await tokens(inner(image, gaussian(index + 1)), infer);
-    const after = await tokens(inner(rebuilt), infer);
 
-    stability += tokenSimilarity(clean, noisy) / CENTRES.length;
-    error += Math.log(squaredError(image, rebuilt) + 1e-8) / CENTRES.length;
-    similarity += cosine(clean, after, 0, WIDTH) / CENTRES.length;
-    for (let i = 0; i < WIDTH; i++) average[i] += clean[i];
+    clean.push(await tokens(inner(image), infer));
+    stability += tokenSimilarity(clean[index], noisy) / crops.length;
+    for (let i = 0; i < WIDTH; i++) average[i] += clean[index][i];
   }
 
+  const [rebuilt] = await infer('taesd', crops[0], [1, 3, ROUND_TRIP, ROUND_TRIP]);
+  const after = await tokens(inner(rebuilt), infer);
   const norm = Math.sqrt(average.reduce((sum, value) => sum + value * value, 0)) || 1;
   const embedding = average.map((value) => value / norm);
   const measures: Measure[] = [
     { id: 'rigidStability', value: stability },
-    { id: 'autoencoderError', value: error },
-    { id: 'autoencoderSimilarity', value: similarity },
+    { id: 'autoencoderError', value: Math.log(squaredError(crops[0], rebuilt) + 1e-8) },
+    { id: 'autoencoderSimilarity', value: cosine(clean[0], after, 0, WIDTH) },
   ];
 
   if (LEARNED.probe.weights.length === WIDTH) {
