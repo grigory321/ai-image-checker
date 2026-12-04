@@ -4,7 +4,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
-![Runtime dependencies: optional](https://img.shields.io/badge/runtime%20dependencies-optional-brightgreen)
+![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-brightgreen)
 ![Runs in the browser](https://img.shields.io/badge/runs%20in-browser-8A2BE2)
 
 A web app that tells you whether an image was made by AI — and **which service made it** — entirely inside your browser.
@@ -17,7 +17,7 @@ It reads watermarks, provenance records (C2PA, IPTC) and the fixed patterns that
 - **Careful about false accusations.** Only statistics with a computable chance of coincidence decide the verdict; weaker matches are shown as "weak matches" and nothing more.
 - **Survives editing.** Google and OpenAI images are still detected after re-saving, resizing, cropping, rotating, flipping, adding borders and taking screenshots.
 - **Three languages.** Japanese, English and Russian, switchable with `?lang=` in the URL.
-- **No dependencies for the core.** TypeScript and Web Workers only; the analysis core also runs in Node. Only the optional trained-model analysis loads ONNX Runtime Web, and only when you select it.
+- **No runtime dependencies.** TypeScript and Web Workers only; the analysis core also runs in Node.
 
 This README is self-contained: the verdicts, the mechanism, the validation numbers and the limits are all here.
 
@@ -31,7 +31,6 @@ This README is self-contained: the verdicts, the mechanism, the validation numbe
   - [2. Watermarks](#2-watermarks)
   - [3. Pixel fingerprints](#3-pixel-fingerprints)
   - [4. Supporting signals](#4-supporting-signals)
-  - [5. Feature analysis (for reference)](#5-feature-analysis-for-reference)
   - [The pipeline](#the-pipeline)
   - [Why editing does not hide it](#why-editing-does-not-hide-it)
   - [Avoiding false positives](#avoiding-false-positives)
@@ -222,79 +221,6 @@ Displayed but never decisive on their own.
 - **Panel matching** — seams in comparison images and collages are detected and each panel is matched for keys and sparkles. Only straight, pixel-aligned seams work; diagonally stacked collages and blurred composites cannot be split.
 - **Official detector cross-check (optional)** — sends the image to OpenAI's content provenance API (`/v1/content_provenance_checks`) with the user's key and shows the C2PA / SynthID results side by side.
 
-### 5. Feature analysis (for reference)
-
-Apart from watermarks and fingerprints, the app measures statistical, geometric and optical features of the picture itself and shows them under the result as "Feature analysis (for reference)". **This analysis never changes the verdict**, because, although it separates the validation images well, errors become more frequent on kinds of images that were not in the training data (see the validation below).
-
-| Analysis | What is measured |
-|---|---|
-| Geometry | Line detection and vanishing-point estimation (RANSAC): share of lines explained by vanishing points, deviation from them, disagreement between the vanishing points found in each half of the image, consistency of the focal length derived from three vanishing points |
-| Light and reflections | Agreement and sideways offset of a reflection on water or a floor (mirror image about a horizontal axis) |
-| Frequency | FFT (spectrum slope, high-frequency excess, periodic peaks, directional bias), DCT coefficient distribution, wavelet coefficient distribution and cross-scale relations, autocorrelation peaks, gradient distribution, edge sharpness |
-| Sensor noise | Level, unevenness, distribution and neighbour correlation of the noise residual, noise versus brightness, the two-pixel checkerboard left by CFA interpolation, lateral chromatic aberration |
-| Reconstruction error | Predictive coding cost (MED predictor), coding cost across scales, error after shrinking and restoring |
-| Local regions | Compares the detail of each block and shows areas that differ from their surroundings as a heat map |
-| Statistical features | 620 values (frequency profile, co-occurrence of differences between neighbouring pixels, spread of DCT coefficients, colour statistics) passed through a small classifier that is built into the app and needs no extra download |
-
-**Fusion and confidence correction**
-
-- The image is first brought to a long side of 1024 pixels and the equivalent of JPEG quality 90, so that file format and resolution influence the result as little as possible.
-- Each measurement is converted to a rank against the distributions of real photos and AI images and combined by logistic regression into one value (resemblance to AI images). The weights are produced by `scripts/train-forensics.ts` and stored in `src/core/forensics/model.ts`.
-- The classifier for the statistical features is trained with `scripts/train-probe.py`; its weights are in `src/core/forensics/weights.ts`.
-- "Resembles an AI image" or "resembles a camera photo" is shown only beyond the 99th percentile of the opposite class on the training images; everything in between is reported as **cannot be determined**. Small images, flat images and a conflict with camera traces (lateral chromatic aberration) are also reported as undeterminable.
-
-**Validation**
-
-The thresholds were set on 742 real photos (camera originals and COCO photos) and 684 images from 20 generators, measured after processing that imitates web distribution (resizing to a long side of 900–2400 pixels and JPEG quality 72–95). The classifier for the statistical features was trained on about 3,500 real photos (adding Open Images and DIV2K) and about 3,250 AI images from 21 sources. Results on the 30% not used for training (classifier values come from a classifier trained without the image in question):
-
-| | Items | Right side | Wrong side | Undetermined |
-|---|---|---|---|---|
-| Real photos | 322 | 135 | 3 | 184 |
-| AI images | 322 | 115 | 6 | 201 |
-
-- Overall discrimination is AUC 0.942. Before the classifier for the statistical features was added it was 0.766, and only about 5% leaned to the right side.
-- **Errors are more frequent on kinds of images that were not in the training data.** Retraining that classifier with one source of real photos left out, 2–16% of those photos leaned to the AI side. With one generator left out, 0–15% of its images leaned to the photo side and 2–47% to the AI side.
-- Lateral chromatic aberration exceeded the threshold in 79 of 258 unprocessed real photos and in 4 of 1,814 AI items.
-- The checkerboard left by CFA interpolation also appears in Seedream and gpt-image-1.5 images, so it is not used as camera evidence.
-- Recent smartphone photos have not been tested.
-
-**Trained-model analysis (optional)**
-
-Selecting "Also use trained models" loads small trained models and adds them to the analysis. Nothing is loaded unless you select it. The models are served from the same site, and your image is never uploaded.
-
-| Analysis | Model | What is measured |
-|---|---|---|
-| Feature stability (RIGID) | DINOv2 ViT-S/14 (quantized, 24 MB) | How little the feature of each patch changes when slight noise is added (mean cosine similarity) |
-| Classification in feature space (UnivFD-style) | Same model, plus a classifier trained for this purpose (0.8 MB) | Output of a small neural network on the features of three crops and of the whole image. Trained on about 3,500 real photos (Open Images, DIV2K, COCO, camera originals) and about 3,250 AI images from 21 sources, each processed in two ways |
-| Autoencoder reconstruction (AEROBLADE-style) | TAESD (10 MB) and the DINOv2 above | Pixel error after compressing and restoring the image with a small latent-diffusion autoencoder, and the similarity of the features before and after |
-| Mismatch of eye reflections (corneal highlights) | YuNet (0.2 MB) | Detects a face and compares where the light source is reflected in the two eyes |
-
-They run on ONNX Runtime Web (WebAssembly, 15 MB). About 50 MB is loaded the first time, and the analysis takes roughly 10–20 seconds longer per image.
-
-Results with the trained models, on the 30% not used for training (classifier values come from a classifier trained without the image in question):
-
-| | Items | Right side | Wrong side | Undetermined |
-|---|---|---|---|---|
-| Real photos | 322 | 227 | 2 | 93 |
-| AI images | 318 | 217 | 3 | 98 |
-
-- Discrimination is AUC 0.986, almost entirely from the classifier in feature space (0.980 on its own). On their own, RIGID reaches 0.65, reconstruction error 0.61 and feature similarity after reconstruction 0.66.
-- RIGID and the AEROBLADE-style measures topped out at about 0.70 across the variants tried: noise strength, whole image versus crops, four small autoencoders, and a larger DINOv2 (90 MB). Reaching the level of the original papers needs large models (DINOv2 ViT-L, the autoencoder of Stable Diffusion itself) and unprocessed images.
-- **Generalisation to unseen generators is uneven.** Retraining the classifier with one generator left out, 27–82% of that generator's images leaned to the AI side for most of them, but only 5% for gpt-image-2 (API), where 49% leaned to the photo side. One more source (a Rapidata comparison set) gave 20% and 12%.
-- Leaving out one source of real photos, 1–11% of those photos leaned to the AI side. The classifier may be relying on subject matter or image quality, so **on kinds of images it has not seen, errors are more frequent than in the table above.**
-- Eye reflections could be measured on only 47 items and showed no difference between photos and AI images. Treat the value as a reference.
-- For these reasons the trained models **never change the verdict** either.
-
-**Methods that are not included**
-
-| Method | Reason |
-|---|---|
-| DIRE | Needs a full diffusion model (hundreds of megabytes or more) and dozens of inversion and reconstruction steps, which is not practical in a browser. The related reconstruction error is measured AEROBLADE-style |
-| ZED | Needs a lossless coding model trained on real images, and no small published weights could be obtained. The training-free predictive coding cost is measured under "Reconstruction error" |
-| Depth and scale analysis | Needs a monocular depth model (27 MB or more), and there is no validated decision rule |
-
-Generator fingerprinting is what section 3 (pixel fingerprints) does.
-
 ### The pipeline
 
 ```
@@ -306,8 +232,7 @@ load image
    ├─ 4. match fingerprints ── normalized coords, per-size noise, 16px tiles, decoders
    ├─ 5. supporting signs ── lattices, resolution, JPEG quality, flattening, upsampler noise
    ├─ 6. verdict ─────────── rank evidence, decide from the strongest and their agreement
-   ├─ 7. a closer look ─────── only when nothing matched: brute-force warps, perspective, panels
-   └─ 8. feature analysis ──── runs in a separate Worker after the result is shown (never changes the verdict)
+   └─ 7. a closer look ─────── only when nothing matched: brute-force warps, perspective, panels
 ```
 
 Steps 1–5 include three heavy, mutually independent jobs, so they run in three Web Workers and are combined before step 6.
@@ -478,7 +403,7 @@ The real-photo controls are mostly 2000s–2010s camera and phone photos; recent
 - Images are **never uploaded**. All analysis runs in Web Workers on your device.
 - There is no server-side code; the built site is fully static.
 - The only outbound traffic is the **official-detector links** you click and the **optional OpenAI provenance API call** (only with your own key).
-- No external CDNs are used (fonts and the optional trained models are served from the same site).
+- No external CDNs are used (fonts are bundled).
 
 ## Repository layout
 
@@ -490,7 +415,6 @@ The real-photo controls are mostly 2000s–2010s camera and phone photos; recent
 │   ├── analysis.ts            Web Worker orchestration (3 parallel + closer look)
 │   ├── worker.ts              image decode and analysis
 │   ├── canvaskeys.ts          loading the bundled keys
-│   ├── models.ts              loading and running the trained models (optional)
 │   ├── core/                  analysis core (DOM-free, runs in Node)
 │   ├── ui/                    result view, wording, closer look, official tools
 │   ├── i18n/                  Japanese / English / Russian dictionaries
@@ -499,8 +423,7 @@ The real-photo controls are mostly 2000s–2010s camera and phone photos; recent
 │   └── assets/                keys (.bin) and fonts
 ├── test/                      unit tests on synthetic data (vitest)
 ├── scripts/subset-fonts.mjs   font subsetting
-├── scripts/train-forensics.ts fits the fusion weights of the feature analysis
-├── public/                    files served as-is (icon, licences, trained models)
+├── public/                    files served as-is (icon, font licences)
 ├── assets/readme/             images used by this README
 └── .github/workflows/         CI and GitHub Pages
 ```
@@ -519,7 +442,6 @@ The analysis core is split into 36 files:
 | `dwtdct.ts` / `stealth.ts` / `visible.ts` | Decodable and visible watermarks |
 | `spectral.ts` / `lattice.ts` / `processing.ts` | Statistical signs and processing traces |
 | `fft.ts` / `phasetest.ts` / `bytes.ts` / `types.ts` | Shared maths and types |
-| `forensics/` | Feature analysis (geometry, reflections, frequency, sensor noise, reconstruction error, local regions, trained models) and fusion |
 
 ## Development
 
@@ -533,7 +455,7 @@ npm run format        # format (Prettier)
 npm run format:check  # formatting check (used by CI)
 ```
 
-- Development dependencies are TypeScript, Vite, Vitest and Prettier. The only runtime dependency is ONNX Runtime Web, loaded only when the trained-model analysis is selected.
+- Dependencies are development-only (TypeScript, Vite, Vitest, Prettier). There are no runtime dependencies.
 - CI (`.github/workflows/ci.yml`) runs `npm ci` → `format:check` → `build` → `test` on Node.js 22.
 - The analysis core (`src/core/`) is DOM-free and can be tested directly from Node.
 - All UI text lives in `src/i18n/`. `ja.ts` is the source of truth; `en.ts` and `ru.ts` implement the same `Messages` type, so a missing key fails the type check.
@@ -599,5 +521,3 @@ It is useful supporting evidence, but not enough to declare "AI-generated" on it
 Headings use [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) (Japanese) and [Nunito](https://github.com/googlefonts/nunito) (English and Russian), both under the SIL Open Font License 1.1. The licence texts are in [`public/licenses/`](./public/licenses/) and ship with the built site.
 
 Validation relied on many public datasets and example galleries; sources and licences are listed under [Validation](#validation).
-
-The trained models used by the optional analysis (DINOv2 under the Apache License 2.0, TAESD and YuNet under the MIT License) are listed with their sources in [`public/licenses/MODELS.txt`](./public/licenses/MODELS.txt).
