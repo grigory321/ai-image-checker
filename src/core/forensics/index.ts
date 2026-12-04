@@ -1,26 +1,27 @@
 import type { Pixels } from '../types';
 import { frequency } from './frequency';
 import { geometry } from './geometry';
-import { prepare } from './image';
+import { type Frame, prepare } from './image';
+import { type Infer, type Learnt, learned } from './learned';
 import { light } from './light';
 import { local } from './local';
-import { MODEL, type Model } from './model';
+import { LEARNED, MODEL, type Model } from './model';
 import { reconstruction } from './reconstruction';
 import { sensor } from './sensor';
 import type { Doubt, ForensicReport, ForensicState, Measurements, Reading } from './types';
 
+export type { Infer, ModelName } from './learned';
 export * from './types';
 
 const MIN_SIDE = 384;
 
-export function measure(px: Pixels): Measurements {
-  const frame = prepare(px);
+function collect(frame: Frame, extra: Learnt = { measures: [] }): Measurements {
   const lines = geometry(frame.sketch);
   const regions = local(frame.standard);
 
   return {
-    width: px.width,
-    height: px.height,
+    width: frame.width,
+    height: frame.height,
     measures: [
       ...frequency(frame.standard),
       ...sensor(frame),
@@ -28,9 +29,11 @@ export function measure(px: Pixels): Measurements {
       ...lines.measures,
       ...light(frame.sketch),
       ...regions.measures,
+      ...extra.measures,
     ].filter((item) => Number.isFinite(item.value)),
     segments: lines.segments,
     heatmap: regions.heatmap,
+    embedding: extra.embedding,
   };
 }
 
@@ -47,7 +50,7 @@ function position(value: number, knots: readonly number[]): number {
 }
 
 export function fuse(measured: Measurements, model: Model = MODEL): ForensicReport {
-  const { measures, ...rest } = measured;
+  const { measures, embedding: _, ...rest } = measured;
   const readings: Reading[] = measures.map((item) => {
     const feature = model.features[item.id];
 
@@ -78,7 +81,16 @@ export function fuse(measured: Measurements, model: Model = MODEL): ForensicRepo
     doubts.push('conflict');
   }
 
-  return { ...rest, readings, state, probability, doubts, cameraTraces };
+  return { ...rest, readings, state, probability, doubts, cameraTraces, holdout: model.holdout };
 }
 
-export const analyzeForensics = (px: Pixels): ForensicReport => fuse(measure(px));
+export const measure = (px: Pixels): Measurements => collect(prepare(px));
+
+export async function measureLearned(px: Pixels, infer: Infer): Promise<Measurements> {
+  const frame = prepare(px);
+
+  return collect(frame, await learned(frame, infer));
+}
+
+export const analyzeForensics = async (px: Pixels, infer?: Infer): Promise<ForensicReport> =>
+  infer ? fuse(await measureLearned(px, infer), LEARNED.model) : fuse(measure(px));

@@ -110,7 +110,7 @@ async function analyze(file: Blob, name: string): Promise<void> {
     deep: deepFor(id, file, response),
     forensics: response.pixelNote
       ? undefined
-      : createForensics(file, () => analyzer.forensics(id, file)),
+      : createForensics(file, (useModels) => analyzer.forensics(id, file, useModels)),
   });
 }
 

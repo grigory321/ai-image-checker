@@ -388,6 +388,7 @@ export const ja = {
       '検証用の画像（写真 {photos} 件・生成画像 {synthetic} 件）で、正しい側に寄ったのは写真 {photoHits} 件・生成画像 {syntheticHits} 件、逆の結果は写真 {photoErrors} 件・生成画像 {syntheticErrors} 件で、残りは判定不能でした。最近のスマートフォンの写真では未検証です。',
     heatmap: '周囲と質感が違う領域を表示',
     lines: '検出した直線を表示',
+    models: '学習済みモデルも使う（初回に約 50 MB を読み込みます。画像は送信しません）',
     traces: 'カメラ由来の痕跡',
     state: {
       synthetic: '統計的な特徴は生成画像に近い',
@@ -435,6 +436,12 @@ export const ja = {
         name: '局所領域解析',
         about: '区画ごとに調べ、周囲と性質が違う領域を示します。',
         empty: '細部のある区画が少ないため、対象外です。',
+      },
+      learned: {
+        name: '学習済みモデルによる解析',
+        about:
+          '軽量な学習済みモデル（DINOv2-small・TAESD）で、特徴の安定性と再構築誤差を調べます。',
+        empty: '「学習済みモデルも使う」を選ぶと実行します。',
       },
     },
     measures: {
@@ -505,6 +512,24 @@ export const ja = {
       localOutliers: {
         name: '周囲と質感が違う区画',
         about: '細部の質が画像全体と大きく違う区画の割合。ピントの差でも出ます。',
+      },
+      rigidStability: {
+        name: '特徴の安定性（RIGID）',
+        about:
+          'わずかなノイズを加えたときに、視覚モデルの特徴がどれだけ変わらないか（コサイン類似度）。',
+      },
+      featureProbe: {
+        name: '特徴空間での分類（UnivFD 方式）',
+        about: '視覚モデルの特徴を線形分類器にかけた値。大きいほど生成画像寄り。',
+      },
+      autoencoderError: {
+        name: '自己符号化器の再構築誤差（AEROBLADE 方式）',
+        about: '潜在拡散モデルの軽量な自己符号化器で圧縮して戻したときの誤差（対数）。',
+      },
+      cornealMismatch: {
+        name: '両目の反射のずれ',
+        about:
+          '両目に写る光源の反射の位置の差（両目の間隔に対する割合）。顔が写っていて、学習済みモデルを使う場合だけ測ります。',
       },
     },
   },

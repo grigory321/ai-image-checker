@@ -1,0 +1,15 @@
+Trained models in models/ are loaded only when "Also use trained models" is selected.
+
+dinov2-small.onnx
+  DINOv2 ViT-S/14 by Meta AI, quantized ONNX export (Xenova/dinov2-small).
+  Apache License 2.0.
+
+taesd.onnx
+  Tiny AutoEncoder for Stable Diffusion (madebyollin/taesd), encoder and decoder exported to ONNX.
+  MIT License.
+
+yunet.onnx
+  YuNet face detector from OpenCV Zoo (face_detection_yunet_2023mar).
+  MIT License.
+
+The models run with ONNX Runtime Web by Microsoft (MIT License).

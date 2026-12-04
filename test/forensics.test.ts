@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { fuse, measure } from '../src/core/forensics';
 import { frequency } from '../src/core/forensics/frequency';
 import { geometry } from '../src/core/forensics/geometry';
-import { type Plane, blur, dct8, jpegRoundTrip, plane } from '../src/core/forensics/image';
+import {
+  type Frame,
+  type Plane,
+  blur,
+  dct8,
+  jpegRoundTrip,
+  plane,
+  prepare,
+} from '../src/core/forensics/image';
+import { type Infer, learned } from '../src/core/forensics/learned';
 import { light } from '../src/core/forensics/light';
 import { local } from '../src/core/forensics/local';
 import type { Model } from '../src/core/forensics/model';
@@ -269,5 +278,81 @@ describe('全体', () => {
     expect(valueOf(aligned.measures, 'aberration') ?? 0).toBeLessThan(4);
     expect(valueOf(fringed.measures, 'aberration')!).toBeGreaterThan(15);
     expect(fringed.measures.every((item) => Number.isFinite(item.value))).toBe(true);
+  });
+});
+
+describe('学習済みモデルによる解析', () => {
+  const size = 640;
+  const eyes: [number, number][] = [
+    [240, 300],
+    [400, 300],
+  ];
+
+  function portrait(shift: number): Frame {
+    const face = plane(size, size);
+    face.data.fill(90);
+
+    const dot = (cx: number, cy: number): void => {
+      for (let y = -2; y <= 2; y++) {
+        for (let x = -2; x <= 2; x++) face.data[(cy + y) * size + cx + x] = 250;
+      }
+    };
+
+    dot(eyes[0][0] + 6, eyes[0][1] - 4);
+    dot(eyes[1][0] + 6 + shift, eyes[1][1] - 4);
+
+    return { ...prepare(toPixels(face)), red: face, green: face, blue: face };
+  }
+
+  const infer: Infer = async (model, data) => {
+    if (model === 'taesd') return [data.map((value) => value * 0.9)];
+
+    if (model === 'dinov2') {
+      const out = new Float32Array(257 * 384);
+      for (let i = 0; i < 384; i++) out[i] = data[i * 97] + Math.sin(i);
+
+      return [out];
+    }
+
+    const outputs = [6400, 1600, 400, 6400, 1600, 400, 6400, 1600, 400, 6400, 1600, 400].map(
+      (cells, index) => new Float32Array(cells * (index < 6 ? 1 : index < 9 ? 4 : 10)),
+    );
+    const cell = 9 * 40 + 10;
+
+    outputs[1][cell] = 0.95;
+    outputs[4][cell] = 0.95;
+    eyes.forEach(([x, y], k) => {
+      outputs[10][cell * 10 + 2 * k] = x / 16 - 10;
+      outputs[10][cell * 10 + 2 * k + 1] = y / 16 - 9;
+    });
+
+    return outputs;
+  };
+
+  it('特徴の安定性・再構築誤差・特徴ベクトルを返す', async () => {
+    const result = await learned(prepare(toPixels(noisePlane(11, 40, size))), infer);
+
+    expect(valueOf(result.measures, 'rigidStability')!).toBeGreaterThan(0.5);
+    expect(valueOf(result.measures, 'autoencoderError')!).toBeLessThan(0);
+    expect(result.embedding).toHaveLength(384);
+    expect(Math.hypot(...result.embedding!)).toBeCloseTo(1, 4);
+  });
+
+  it('両目の反射が同じ位置なら小さく、ずれていれば大きく測る', async () => {
+    const same = await learned(portrait(0), infer);
+    const moved = await learned(portrait(14), infer);
+
+    expect(valueOf(same.measures, 'cornealMismatch')!).toBeLessThan(0.01);
+    expect(valueOf(moved.measures, 'cornealMismatch')!).toBeGreaterThan(0.06);
+  });
+
+  it('顔が無い画像では、目の反射は測らない', async () => {
+    const none: Infer = async (model, data, dims) =>
+      model === 'yunet'
+        ? (await infer(model, data, dims)).map((out) => out.fill(0))
+        : infer(model, data, dims);
+    const result = await learned(prepare(toPixels(noisePlane(12, 40, size))), none);
+
+    expect(valueOf(result.measures, 'cornealMismatch')).toBeUndefined();
   });
 });

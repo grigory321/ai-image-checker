@@ -391,6 +391,8 @@ export const en: Messages = {
       'On the validation images ({photos} photos, {synthetic} AI images), {photoHits} photos and {syntheticHits} AI images leaned the right way, {photoErrors} photos and {syntheticErrors} AI images the wrong way, and the rest could not be determined. Recent smartphone photos have not been tested.',
     heatmap: 'Show areas that differ from their surroundings',
     lines: 'Show detected lines',
+    models:
+      'Also use trained models (about 50 MB is loaded the first time; your image is not uploaded)',
     traces: 'Camera traces',
     state: {
       synthetic: 'The statistics resemble an AI image',
@@ -438,6 +440,12 @@ export const en: Messages = {
         name: 'Local regions',
         about: 'Checks block by block and marks areas that differ from their surroundings.',
         empty: 'Not applicable: too few detailed blocks.',
+      },
+      learned: {
+        name: 'Trained-model analysis',
+        about:
+          'Uses small trained models (DINOv2-small, TAESD) to measure feature stability and reconstruction error.',
+        empty: 'Runs when “Also use trained models” is selected.',
       },
     },
     measures: {
@@ -549,6 +557,26 @@ export const en: Messages = {
         name: 'Blocks that differ',
         about:
           'Share of blocks whose detail differs strongly from the rest. Focus differences cause it too.',
+      },
+      rigidStability: {
+        name: 'Feature stability (RIGID)',
+        about:
+          'How little the features of a vision model change when slight noise is added (cosine similarity).',
+      },
+      featureProbe: {
+        name: 'Classification in feature space (UnivFD-style)',
+        about:
+          'Output of a linear classifier on the features of a vision model. Larger means more AI-like.',
+      },
+      autoencoderError: {
+        name: 'Autoencoder reconstruction error (AEROBLADE-style)',
+        about:
+          'Error after compressing and restoring the image with a small latent-diffusion autoencoder (logarithmic).',
+      },
+      cornealMismatch: {
+        name: 'Mismatch of eye reflections',
+        about:
+          'Difference between the positions of the light reflections in the two eyes (share of the distance between the eyes). Measured only for faces, with trained models enabled.',
       },
     },
   },

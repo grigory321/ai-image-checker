@@ -201,6 +201,7 @@ export interface ForensicRequest {
   id: number;
   kind: 'forensics';
   file: Blob;
+  models?: string;
 }
 export interface ForensicResponse {
   id: number;
@@ -210,7 +211,10 @@ export interface ForensicResponse {
 
 async function forensics(req: ForensicRequest): Promise<ForensicResponse> {
   try {
-    return { id: req.id, report: analyzeForensics(await decode(req.file)) };
+    const pixels = await decode(req.file);
+    const infer = req.models ? (await import('./models')).inferFrom(req.models) : undefined;
+
+    return { id: req.id, report: await analyzeForensics(pixels, infer) };
   } catch (err) {
     return { id: req.id, error: err instanceof Error ? err.message : String(err) };
   }

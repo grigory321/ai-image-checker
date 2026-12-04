@@ -6,12 +6,20 @@ import {
   type Reading,
   type Unit,
 } from '../core/forensics';
-import { MODEL } from '../core/forensics/model';
 import { fill, t } from '../i18n';
 import { h } from './dom';
 import { preview } from './report';
 
-const GROUPS: Group[] = ['geometry', 'light', 'frequency', 'sensor', 'reconstruction', 'local'];
+const GROUPS: Group[] = [
+  'geometry',
+  'light',
+  'frequency',
+  'sensor',
+  'reconstruction',
+  'local',
+  'learned',
+];
+const MODELS_STORE = 'aic.models';
 const LEAN = 0.15;
 const HEAT_FLOOR = 96;
 const HEAT_CELL = 8;
@@ -172,13 +180,64 @@ function summary(report: ForensicReport): HTMLElement {
         h('span', { class: 'gauge__bar' }, h('i', { style: `width:${percent}%` })),
         h('span', {}, `${t.forensics.gauge} ${percent}%`),
       ),
-    h('p', { class: 'forensic__accuracy' }, fill(t.forensics.accuracy, MODEL.holdout)),
+    h('p', { class: 'forensic__accuracy' }, fill(t.forensics.accuracy, { ...report.holdout })),
   );
 }
 
-export function createForensics(file: Blob, run: () => Promise<ForensicReport>): ForensicPanel {
+function modelsEnabled(): boolean {
+  try {
+    return localStorage.getItem(MODELS_STORE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function createForensics(
+  file: Blob,
+  run: (useModels: boolean) => Promise<ForensicReport>,
+): ForensicPanel {
   let slot: HTMLElement | undefined;
   let state: State = { kind: 'running' };
+  let runs = 0;
+
+  const start = (useModels: boolean): void => {
+    const current = ++runs;
+
+    state = { kind: 'running' };
+    render();
+
+    run(useModels).then(
+      (report) => {
+        if (current !== runs) return;
+
+        state = { kind: 'done', report };
+        render();
+      },
+      () => {
+        if (current !== runs) return;
+
+        state = { kind: 'failed' };
+        render();
+      },
+    );
+  };
+
+  const modelsToggle = (): HTMLElement => {
+    const box = h('input', { type: 'checkbox' });
+    box.checked = modelsEnabled();
+
+    box.addEventListener('change', () => {
+      try {
+        localStorage.setItem(MODELS_STORE, box.checked ? '1' : '0');
+      } catch {
+        return;
+      } finally {
+        start(box.checked);
+      }
+    });
+
+    return h('label', { class: 'check' }, box, t.forensics.models);
+  };
 
   const body = (): (HTMLElement | false | undefined)[] => {
     if (state.kind === 'failed') return [h('p', {}, t.forensics.failed)];
@@ -209,26 +268,17 @@ export function createForensics(file: Blob, run: () => Promise<ForensicReport>):
     ];
   };
 
-  const render = (): void => {
+  function render(): void {
     if (!slot) return;
 
     slot.replaceChildren(
       h('h3', { class: 'panel__title' }, t.forensics.title),
-      h('div', { class: 'panel__body' }, h('p', {}, t.forensics.about), ...body()),
+      h('div', { class: 'panel__body' }, h('p', {}, t.forensics.about), modelsToggle(), ...body()),
     );
     slot.hidden = false;
-  };
+  }
 
-  run().then(
-    (report) => {
-      state = { kind: 'done', report };
-      render();
-    },
-    () => {
-      state = { kind: 'failed' };
-      render();
-    },
-  );
+  start(modelsEnabled());
 
   return {
     attach(next: HTMLElement): void {

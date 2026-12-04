@@ -54,6 +54,7 @@ export class Analyzer {
   private deepWorker?: Worker;
   private deepBusy = false;
   private forensicWorker?: Worker;
+  private forensicBusy = false;
 
   readonly autoDeepByDefault = (navigator.hardwareConcurrency ?? 2) >= 4;
 
@@ -103,20 +104,25 @@ export class Analyzer {
     }
   }
 
-  async forensics(id: number, file: Blob): Promise<ForensicReport> {
-    this.forensicWorker?.terminate();
-
-    const worker = (this.forensicWorker = spawn());
-    const response = await ask<ForensicResponse>(worker, { id, kind: 'forensics', file });
-
-    if (this.forensicWorker === worker) {
-      worker.terminate();
+  async forensics(id: number, file: Blob, useModels: boolean): Promise<ForensicReport> {
+    if (this.forensicBusy) {
+      this.forensicWorker?.terminate();
       this.forensicWorker = undefined;
     }
 
-    if (!response.report) throw new Error(response.error);
+    const worker = (this.forensicWorker ??= spawn());
+    const models = useModels ? new URL('models/', document.baseURI).href : undefined;
 
-    return response.report;
+    this.forensicBusy = true;
+
+    try {
+      const response = await ask<ForensicResponse>(worker, { id, kind: 'forensics', file, models });
+      if (!response.report) throw new Error(response.error);
+
+      return response.report;
+    } finally {
+      if (this.forensicWorker === worker) this.forensicBusy = false;
+    }
   }
 
   cancelDeep(): void {

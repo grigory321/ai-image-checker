@@ -16,7 +16,7 @@ export interface Frame {
   sketch: Plane;
 }
 
-const STANDARD_SIDE = 1024;
+export const STANDARD_SIDE = 1024;
 const SKETCH_SIDE = 640;
 const STANDARD_QUALITY = 90;
 

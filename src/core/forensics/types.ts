@@ -1,4 +1,5 @@
-export type Group = 'geometry' | 'light' | 'frequency' | 'sensor' | 'reconstruction' | 'local';
+export type Group =
+  'geometry' | 'light' | 'frequency' | 'sensor' | 'reconstruction' | 'local' | 'learned';
 
 export type Unit = 'plain' | 'db' | 'degrees' | 'percent' | 'bits';
 
@@ -31,6 +32,10 @@ export const MEASURES = {
   mirrorStrength: { group: 'light', unit: 'percent' },
   mirrorShift: { group: 'light', unit: 'percent' },
   localOutliers: { group: 'local', unit: 'percent' },
+  rigidStability: { group: 'learned', unit: 'plain' },
+  featureProbe: { group: 'learned', unit: 'plain' },
+  autoencoderError: { group: 'learned', unit: 'plain' },
+  cornealMismatch: { group: 'light', unit: 'percent' },
 } as const satisfies Record<string, { group: Group; unit: Unit }>;
 
 export type MeasureId = keyof typeof MEASURES;
@@ -60,6 +65,16 @@ export interface Measurements {
   measures: Measure[];
   segments: Segment[];
   heatmap?: Heatmap;
+  embedding?: Float32Array;
+}
+
+export interface Holdout {
+  photos: number;
+  photoHits: number;
+  photoErrors: number;
+  synthetic: number;
+  syntheticHits: number;
+  syntheticErrors: number;
 }
 
 export type ForensicState = 'synthetic' | 'camera' | 'undetermined';
@@ -70,10 +85,11 @@ export interface Reading extends Measure {
   lean: number;
 }
 
-export interface ForensicReport extends Omit<Measurements, 'measures'> {
+export interface ForensicReport extends Omit<Measurements, 'measures' | 'embedding'> {
   readings: Reading[];
   state: ForensicState;
   probability: number;
   doubts: Doubt[];
   cameraTraces: MeasureId[];
+  holdout: Holdout;
 }
