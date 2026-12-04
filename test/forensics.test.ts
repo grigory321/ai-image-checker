@@ -11,7 +11,7 @@ import {
   plane,
   prepare,
 } from '../src/core/forensics/image';
-import { type Infer, learned } from '../src/core/forensics/learned';
+import { type Infer, embed, learned } from '../src/core/forensics/learned';
 import { light } from '../src/core/forensics/light';
 import { local } from '../src/core/forensics/local';
 import type { Model } from '../src/core/forensics/model';
@@ -306,6 +306,7 @@ describe('学習済みモデルによる解析', () => {
 
   const infer: Infer = async (model, data) => {
     if (model === 'taesd') return [data.map((value) => value * 0.9)];
+    if (model === 'probe') return [Float32Array.of(Math.hypot(...data))];
 
     if (model === 'dinov2') {
       const out = new Float32Array(257 * 384);
@@ -329,22 +330,29 @@ describe('学習済みモデルによる解析', () => {
     return outputs;
   };
 
-  it('特徴の安定性・再構築誤差・特徴ベクトルを返す', async () => {
+  it('特徴の安定性・再構築誤差・分類器の値を返す', async () => {
     const result = await learned(prepare(toPixels(noisePlane(11, 40, size))), infer);
 
-    expect(valueOf(result.measures, 'rigidStability')!).toBeGreaterThan(0.5);
-    expect(valueOf(result.measures, 'autoencoderError')!).toBeLessThan(0);
-    expect(valueOf(result.measures, 'autoencoderSimilarity')!).toBeGreaterThan(0.5);
-    expect(result.embedding).toHaveLength(384);
-    expect(Math.hypot(...result.embedding!)).toBeCloseTo(1, 4);
+    expect(valueOf(result, 'rigidStability')!).toBeGreaterThan(0.5);
+    expect(valueOf(result, 'autoencoderError')!).toBeLessThan(0);
+    expect(valueOf(result, 'autoencoderSimilarity')!).toBeGreaterThan(0.5);
+    expect(valueOf(result, 'featureProbe')!).toBeCloseTo(2, 4);
+  });
+
+  it('分類器に渡す特徴は、4 種類の単位ベクトルを並べたもの', async () => {
+    const features = await embed(prepare(toPixels(noisePlane(11, 40, size))), infer);
+
+    expect(features).toHaveLength(4 * 384);
+    expect(Math.hypot(...features!.subarray(0, 384))).toBeCloseTo(1, 4);
+    expect(Math.hypot(...features!.subarray(3 * 384))).toBeCloseTo(1, 4);
   });
 
   it('両目の反射が同じ位置なら小さく、ずれていれば大きく測る', async () => {
     const same = await learned(portrait(0), infer);
     const moved = await learned(portrait(14), infer);
 
-    expect(valueOf(same.measures, 'cornealMismatch')!).toBeLessThan(0.01);
-    expect(valueOf(moved.measures, 'cornealMismatch')!).toBeGreaterThan(0.06);
+    expect(valueOf(same, 'cornealMismatch')!).toBeLessThan(0.01);
+    expect(valueOf(moved, 'cornealMismatch')!).toBeGreaterThan(0.06);
   });
 
   it('顔が無い画像では、目の反射は測らない', async () => {
@@ -354,6 +362,6 @@ describe('学習済みモデルによる解析', () => {
         : infer(model, data, dims);
     const result = await learned(prepare(toPixels(noisePlane(12, 40, size))), none);
 
-    expect(valueOf(result.measures, 'cornealMismatch')).toBeUndefined();
+    expect(valueOf(result, 'cornealMismatch')).toBeUndefined();
   });
 });

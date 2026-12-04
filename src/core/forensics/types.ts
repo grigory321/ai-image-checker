@@ -66,7 +66,6 @@ export interface Measurements {
   measures: Measure[];
   segments: Segment[];
   heatmap?: Heatmap;
-  embedding?: Float32Array;
 }
 
 export interface Holdout {
@@ -86,7 +85,7 @@ export interface Reading extends Measure {
   lean: number;
 }
 
-export interface ForensicReport extends Omit<Measurements, 'measures' | 'embedding'> {
+export interface ForensicReport extends Omit<Measurements, 'measures'> {
   readings: Reading[];
   state: ForensicState;
   probability: number;

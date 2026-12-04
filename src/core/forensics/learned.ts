@@ -1,9 +1,8 @@
 import { mulberry32 } from '../phasetest';
-import { type Frame, type Plane, STANDARD_SIDE, fit } from './image';
-import { LEARNED, type Probe } from './model';
+import { type Frame, type Plane, STANDARD_SIDE, crop as cut, fit, shrink } from './image';
 import type { Measure } from './types';
 
-export type ModelName = 'dinov2' | 'taesd' | 'yunet';
+export type ModelName = 'dinov2' | 'probe' | 'taesd' | 'yunet';
 
 export type Infer = (
   model: ModelName,
@@ -107,17 +106,58 @@ function tokenSimilarity(a: Float32Array, b: Float32Array): number {
   return sum / count;
 }
 
-export interface Learnt {
-  measures: Measure[];
-  embedding?: Float32Array;
+function whole(colour: Colour): Float32Array {
+  const { width, height } = colour[0];
+  const side = Math.min(width, height);
+  const out = new Float32Array(3 * PATCH * PATCH);
+
+  colour.forEach((channel, index) => {
+    const square = cut(channel, (width - side) >> 1, (height - side) >> 1, side, side);
+    const small = shrink(square, PATCH, PATCH).data;
+
+    for (let i = 0; i < small.length; i++) {
+      out[index * PATCH * PATCH + i] = (small[i] / 255 - MEAN[index]) / SCALE[index];
+    }
+  });
+
+  return out;
 }
 
-async function views(colour: Colour, infer: Infer): Promise<Learnt> {
-  if (Math.min(colour[0].width, colour[0].height) < PATCH * 2) return { measures: [] };
+function pooled(seen: Float32Array[]): Float32Array {
+  const out = new Float32Array(2 * WIDTH);
+
+  for (const item of seen) {
+    const patches = item.length / WIDTH - 1;
+
+    for (let i = 0; i < item.length; i++) {
+      out[i < WIDTH ? i : WIDTH + (i % WIDTH)] += i < WIDTH ? item[i] : item[i] / patches;
+    }
+  }
+
+  for (const from of [0, WIDTH]) {
+    const part = out.subarray(from, from + WIDTH);
+    const norm = Math.sqrt(part.reduce((sum, value) => sum + value * value, 0)) || 1;
+
+    for (let i = 0; i < WIDTH; i++) part[i] /= norm;
+  }
+
+  return out;
+}
+
+const describe = async (
+  clean: Float32Array[],
+  colour: Colour,
+  infer: Infer,
+): Promise<Float32Array> =>
+  Float32Array.of(...pooled(clean), ...pooled([await tokens(whole(colour), infer)]));
+
+const large = (colour: Colour): boolean => Math.min(colour[0].width, colour[0].height) >= PATCH * 2;
+
+async function views(colour: Colour, infer: Infer): Promise<Measure[]> {
+  if (!large(colour)) return [];
 
   const crops = CENTRES.map((centre) => crop(colour, centre));
   const clean: Float32Array[] = [];
-  const average = new Float32Array(WIDTH);
   let stability = 0;
 
   for (const [index, image] of crops.entries()) {
@@ -125,31 +165,18 @@ async function views(colour: Colour, infer: Infer): Promise<Learnt> {
 
     clean.push(await tokens(inner(image), infer));
     stability += tokenSimilarity(clean[index], noisy) / crops.length;
-    for (let i = 0; i < WIDTH; i++) average[i] += clean[index][i];
   }
 
   const [rebuilt] = await infer('taesd', crops[0], [1, 3, ROUND_TRIP, ROUND_TRIP]);
   const after = await tokens(inner(rebuilt), infer);
-  const norm = Math.sqrt(average.reduce((sum, value) => sum + value * value, 0)) || 1;
-  const embedding = average.map((value) => value / norm);
-  const measures: Measure[] = [
+  const [score] = await infer('probe', await describe(clean, colour, infer), [1, 4 * WIDTH]);
+
+  return [
     { id: 'rigidStability', value: stability },
+    { id: 'featureProbe', value: score[0] },
     { id: 'autoencoderError', value: Math.log(squaredError(crops[0], rebuilt) + 1e-8) },
     { id: 'autoencoderSimilarity', value: cosine(clean[0], after, 0, WIDTH) },
   ];
-
-  if (LEARNED.probe.weights.length === WIDTH) {
-    measures.push({ id: 'featureProbe', value: probe(embedding, LEARNED.probe) });
-  }
-
-  return { measures, embedding };
-}
-
-export function probe(embedding: ArrayLike<number>, model: Probe): number {
-  return model.weights.reduce(
-    (sum, weight, i) => sum + (weight * (embedding[i] - model.mean[i])) / model.spread[i],
-    model.bias,
-  );
 }
 
 interface Face {
@@ -251,13 +278,22 @@ async function cornea(frame: Frame, infer: Infer): Promise<Measure[]> {
     : [];
 }
 
-export async function learned(frame: Frame, infer: Infer): Promise<Learnt> {
-  const colour: Colour = [
-    fit(frame.red, STANDARD_SIDE),
-    fit(frame.green, STANDARD_SIDE),
-    fit(frame.blue, STANDARD_SIDE),
-  ];
-  const seen = await views(colour, infer);
+const standard = (frame: Frame): Colour => [
+  fit(frame.red, STANDARD_SIDE),
+  fit(frame.green, STANDARD_SIDE),
+  fit(frame.blue, STANDARD_SIDE),
+];
 
-  return { ...seen, measures: [...seen.measures, ...(await cornea(frame, infer))] };
+export async function embed(frame: Frame, infer: Infer): Promise<Float32Array | undefined> {
+  const colour = standard(frame);
+  if (!large(colour)) return undefined;
+
+  const clean: Float32Array[] = [];
+  for (const centre of CENTRES) clean.push(await tokens(inner(crop(colour, centre)), infer));
+
+  return describe(clean, colour, infer);
+}
+
+export async function learned(frame: Frame, infer: Infer): Promise<Measure[]> {
+  return [...(await views(standard(frame), infer)), ...(await cornea(frame, infer))];
 }

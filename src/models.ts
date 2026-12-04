@@ -4,6 +4,7 @@ import type { Infer, ModelName } from './core/forensics';
 
 const FILES: Record<ModelName, string> = {
   dinov2: 'dinov2-small.onnx',
+  probe: 'probe.onnx',
   taesd: 'taesd.onnx',
   yunet: 'yunet.onnx',
 };

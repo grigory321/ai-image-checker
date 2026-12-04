@@ -520,7 +520,7 @@ export const ja = {
       },
       featureProbe: {
         name: '特徴空間での分類（UnivFD 方式）',
-        about: '視覚モデルの特徴を線形分類器にかけた値。大きいほど生成画像寄り。',
+        about: '視覚モデルの特徴を小さな分類器にかけた値。大きいほど生成画像寄り。',
       },
       autoencoderError: {
         name: '自己符号化器の再構築誤差（AEROBLADE 方式）',

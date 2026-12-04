@@ -4,6 +4,10 @@ dinov2-small.onnx
   DINOv2 ViT-S/14 by Meta AI, quantized ONNX export (Xenova/dinov2-small).
   Apache License 2.0.
 
+probe.onnx
+  Classifier trained for this project on DINOv2 features (scripts/train-probe.py).
+  MIT License, same as the project.
+
 taesd.onnx
   Tiny AutoEncoder for Stable Diffusion (madebyollin/taesd), encoder and decoder exported to ONNX.
   MIT License.

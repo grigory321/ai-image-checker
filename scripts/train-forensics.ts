@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fuse } from '../src/core/forensics';
-import { probe } from '../src/core/forensics/learned';
-import type { Feature, Model, Probe } from '../src/core/forensics/model';
+import type { Feature, Model } from '../src/core/forensics/model';
 import { MEASURES, type Measure, type MeasureId } from '../src/core/forensics/types';
 
 interface Row {
@@ -12,7 +11,12 @@ interface Row {
   size: [number, number];
   ok: boolean;
   values: Partial<Record<MeasureId, number>>;
-  embedding?: number[];
+}
+
+interface Score {
+  path: string;
+  kind: Row['kind'];
+  featureProbe: number;
 }
 
 const TRACES: MeasureId[] = ['aberration'];
@@ -25,17 +29,16 @@ const LEARNT: MeasureId[] = [
 const UNUSED: MeasureId[] = ['cfaTrace', 'mirrorStrength', 'mirrorShift', 'cornealMismatch'];
 const KNOTS = 11;
 const HOLDOUT = 0.3;
-const FOLDS = 5;
 const RIDGE = 0.01;
 const RATE = 0.5;
 const ROUNDS = 4000;
-const PROBE_ROUNDS = 400;
-const PROBE_RATE = 0.1;
 const MARGIN = 0.01;
 
 const inputs = process.argv.slice(2);
 if (inputs.length === 0) {
-  console.error('usage: npx vite-node scripts/train-forensics.ts <measurements.jsonl ...>');
+  console.error(
+    'usage: npx vite-node scripts/train-forensics.ts <measurements.jsonl ...> [scores.jsonl]',
+  );
   process.exit(1);
 }
 
@@ -50,56 +53,28 @@ const quantile = (sorted: number[], q: number): number =>
   sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
 
 const unique = new Map<string, Row>();
+const scores = new Map<string, number>();
+const keyOf = (row: Row | Score): string => `${row.path}|${row.kind}`;
+
 for (const line of inputs
   .flatMap((path) => readFileSync(path, 'utf8').split('\n'))
   .filter(Boolean)) {
-  const row = JSON.parse(line) as Row;
-  const key = `${row.path}|${row.kind}`;
+  const row = JSON.parse(line) as Row | Score;
 
-  if (row.ok && (row.embedding || !unique.has(key))) unique.set(key, row);
+  if ('featureProbe' in row) scores.set(keyOf(row), row.featureProbe);
+  else if (row.ok && (LEARNT[0] in row.values || !unique.has(keyOf(row)))) {
+    unique.set(keyOf(row), row);
+  }
+}
+
+for (const row of unique.values()) {
+  delete row.values.featureProbe;
+  if (scores.has(keyOf(row))) row.values.featureProbe = scores.get(keyOf(row));
 }
 
 const rows = [...unique.values()];
 const web = rows.filter((row) => row.kind !== 'orig');
 const held = (row: Row): boolean => hash(row.path) < HOLDOUT;
-
-function fitProbe(training: Row[]): Probe {
-  const width = training[0].embedding!.length;
-  const mean = Array.from(
-    { length: width },
-    (_, i) => training.reduce((sum, row) => sum + row.embedding![i], 0) / training.length,
-  );
-  const spread = mean.map(
-    (m, i) =>
-      Math.sqrt(
-        training.reduce((sum, row) => sum + (row.embedding![i] - m) ** 2, 0) / training.length,
-      ) + 1e-6,
-  );
-  const model: Probe = { bias: 0, weights: new Array(width).fill(0), mean, spread };
-  const share = training.filter((row) => row.label === 1).length / training.length;
-
-  for (let round = 0; round < PROBE_ROUNDS; round++) {
-    const gradient = new Float64Array(width);
-    let bias = 0;
-
-    for (const row of training) {
-      const error =
-        (1 / (1 + Math.exp(-probe(row.embedding!, model))) - row.label) *
-        (row.label === 1 ? 0.5 / share : 0.5 / (1 - share));
-
-      bias += error;
-      for (let i = 0; i < width; i++)
-        gradient[i] += (error * (row.embedding![i] - mean[i])) / spread[i];
-    }
-
-    model.bias -= (PROBE_RATE * bias) / training.length;
-    for (let i = 0; i < width; i++) {
-      model.weights[i] -= PROBE_RATE * (gradient[i] / training.length + RIDGE * model.weights[i]);
-    }
-  }
-
-  return model;
-}
 
 const measuresOf = (row: Row): Measure[] =>
   (Object.entries(row.values) as [MeasureId, number][]).map(([id, value]) => ({ id, value }));
@@ -262,39 +237,12 @@ for (const id of TRACES) {
 
 evaluate('classical', base, web.filter(held));
 
-const embedded = web.filter((row) => row.embedding);
-const training = embedded.filter((row) => !held(row));
-const holdout = embedded.filter(held);
-const fold = (row: Row): number => Math.floor(hash(`${row.path}#fold`) * FOLDS);
+const scored = web.filter((row) => row.values.featureProbe !== undefined);
+const training = scored.filter((row) => !held(row));
+const holdout = scored.filter(held);
 
-for (let k = 0; k < FOLDS; k++) {
-  const partial = fitProbe(training.filter((row) => fold(row) !== k));
-
-  for (const row of training.filter((item) => fold(item) === k)) {
-    row.values.featureProbe = probe(row.embedding!, partial);
-  }
-}
-
-const finalProbe = fitProbe(training);
-for (const row of holdout) row.values.featureProbe = probe(row.embedding!, finalProbe);
-
-console.log(
-  `\nprobe: holdout AUC ${auc(holdout.map((row) => [row.values.featureProbe!, row.label])).toFixed(3)}`,
-);
-for (const source of new Set(embedded.map((row) => row.source))) {
-  const others = fitProbe(training.filter((row) => row.source !== source));
-  const label = embedded.find((row) => row.source === source)!.label;
-  const test = [
-    ...embedded.filter((row) => row.source === source),
-    ...holdout.filter((row) => row.label !== label),
-  ];
-
-  console.log(
-    `  without ${source}: AUC ${auc(test.map((row) => [probe(row.embedding!, others), row.label])).toFixed(3)}`,
-  );
-}
-
-for (const id of ['rigidStability', 'autoencoderError', 'autoencoderSimilarity'] as const) {
+console.log();
+for (const id of LEARNT) {
   const value = auc(
     holdout.flatMap((row) =>
       row.values[id] === undefined ? [] : [[row.values[id], row.label] as const],
@@ -307,17 +255,6 @@ const full = fitModel([...classical, ...LEARNT], training);
 full.traces = base.traces;
 evaluate('with trained models', full, holdout);
 
-const rounded = (values: number[]): number[] => values.map((value) => Number(value.toFixed(4)));
-const learned = {
-  model: full,
-  probe: {
-    bias: Number(finalProbe.bias.toFixed(4)),
-    weights: rounded(finalProbe.weights),
-    mean: rounded(finalProbe.mean),
-    spread: rounded(finalProbe.spread),
-  },
-};
-
 const template = readFileSync(new URL('../src/core/forensics/model.ts', import.meta.url), 'utf8');
 const declarations = template.slice(0, template.indexOf('export const MODEL'));
 
@@ -325,6 +262,6 @@ writeFileSync(
   new URL('../src/core/forensics/model.ts', import.meta.url),
   `${declarations}export const MODEL: Model = ${JSON.stringify(base, null, 2)};
 
-export const LEARNED: Learned = ${JSON.stringify(learned)};
+export const LEARNED: Model = ${JSON.stringify(full)};
 `,
 );

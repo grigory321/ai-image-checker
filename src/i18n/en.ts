@@ -566,7 +566,7 @@ export const en: Messages = {
       featureProbe: {
         name: 'Classification in feature space (UnivFD-style)',
         about:
-          'Output of a linear classifier on the features of a vision model. Larger means more AI-like.',
+          'Output of a small classifier on the features of a vision model. Larger means more AI-like.',
       },
       autoencoderError: {
         name: 'Autoencoder reconstruction error (AEROBLADE-style)',

@@ -2,20 +2,20 @@ import type { Pixels } from '../types';
 import { frequency } from './frequency';
 import { geometry } from './geometry';
 import { type Frame, prepare } from './image';
-import { type Infer, type Learnt, learned } from './learned';
+import { type Infer, learned } from './learned';
 import { light } from './light';
 import { local } from './local';
 import { LEARNED, MODEL, type Model } from './model';
 import { reconstruction } from './reconstruction';
 import { sensor } from './sensor';
-import type { Doubt, ForensicReport, ForensicState, Measurements, Reading } from './types';
+import type { Doubt, ForensicReport, ForensicState, Measure, Measurements, Reading } from './types';
 
 export type { Infer, ModelName } from './learned';
 export * from './types';
 
 const MIN_SIDE = 384;
 
-function collect(frame: Frame, extra: Learnt = { measures: [] }): Measurements {
+function collect(frame: Frame, extra: Measure[] = []): Measurements {
   const lines = geometry(frame.sketch);
   const regions = local(frame.standard);
 
@@ -29,11 +29,10 @@ function collect(frame: Frame, extra: Learnt = { measures: [] }): Measurements {
       ...lines.measures,
       ...light(frame.sketch),
       ...regions.measures,
-      ...extra.measures,
+      ...extra,
     ].filter((item) => Number.isFinite(item.value)),
     segments: lines.segments,
     heatmap: regions.heatmap,
-    embedding: extra.embedding,
   };
 }
 
@@ -50,7 +49,7 @@ function position(value: number, knots: readonly number[]): number {
 }
 
 export function fuse(measured: Measurements, model: Model = MODEL): ForensicReport {
-  const { measures, embedding: _, ...rest } = measured;
+  const { measures, ...rest } = measured;
   const readings: Reading[] = measures.map((item) => {
     const feature = model.features[item.id];
 
@@ -93,4 +92,4 @@ export async function measureLearned(px: Pixels, infer: Infer): Promise<Measurem
 }
 
 export const analyzeForensics = async (px: Pixels, infer?: Infer): Promise<ForensicReport> =>
-  infer ? fuse(await measureLearned(px, infer), LEARNED.model) : fuse(measure(px));
+  infer ? fuse(await measureLearned(px, infer), LEARNED) : fuse(measure(px));
