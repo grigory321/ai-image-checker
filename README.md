@@ -224,7 +224,7 @@ Displayed but never decisive on their own.
 
 ### 5. Feature analysis (for reference)
 
-Apart from watermarks and fingerprints, the app measures statistical, geometric and optical features of the picture itself and shows them under the result as "Feature analysis (for reference)". **This analysis never changes the verdict**, because classical features alone barely separate real photos from recent AI images (see the validation below).
+Apart from watermarks and fingerprints, the app measures statistical, geometric and optical features of the picture itself and shows them under the result as "Feature analysis (for reference)". **This analysis never changes the verdict**, because, although it separates the validation images well, errors become more frequent on kinds of images that were not in the training data (see the validation below).
 
 | Analysis | What is measured |
 |---|---|
@@ -234,23 +234,26 @@ Apart from watermarks and fingerprints, the app measures statistical, geometric 
 | Sensor noise | Level, unevenness, distribution and neighbour correlation of the noise residual, noise versus brightness, the two-pixel checkerboard left by CFA interpolation, lateral chromatic aberration |
 | Reconstruction error | Predictive coding cost (MED predictor), coding cost across scales, error after shrinking and restoring |
 | Local regions | Compares the detail of each block and shows areas that differ from their surroundings as a heat map |
+| Statistical features | 620 values (frequency profile, co-occurrence of differences between neighbouring pixels, spread of DCT coefficients, colour statistics) passed through a small classifier that is built into the app and needs no extra download |
 
 **Fusion and confidence correction**
 
 - The image is first brought to a long side of 1024 pixels and the equivalent of JPEG quality 90, so that file format and resolution influence the result as little as possible.
 - Each measurement is converted to a rank against the distributions of real photos and AI images and combined by logistic regression into one value (resemblance to AI images). The weights are produced by `scripts/train-forensics.ts` and stored in `src/core/forensics/model.ts`.
+- The classifier for the statistical features is trained with `scripts/train-probe.py`; its weights are in `src/core/forensics/weights.ts`.
 - "Resembles an AI image" or "resembles a camera photo" is shown only beyond the 99th percentile of the opposite class on the training images; everything in between is reported as **cannot be determined**. Small images, flat images and a conflict with camera traces (lateral chromatic aberration) are also reported as undeterminable.
 
 **Validation**
 
-742 real photos (camera originals and COCO photos) and 684 images from 20 generators were measured after processing that imitates web distribution (resizing to a long side of 900–2400 pixels and JPEG quality 72–95). Results on the 30% not used for training:
+The thresholds were set on 742 real photos (camera originals and COCO photos) and 684 images from 20 generators, measured after processing that imitates web distribution (resizing to a long side of 900–2400 pixels and JPEG quality 72–95). The classifier for the statistical features was trained on about 3,500 real photos (adding Open Images and DIV2K) and about 3,250 AI images from 21 sources. Results on the 30% not used for training (classifier values come from a classifier trained without the image in question):
 
 | | Items | Right side | Wrong side | Undetermined |
 |---|---|---|---|---|
-| Real photos | 322 | 16 | 0 | 306 |
-| AI images | 338 | 19 | 2 | 317 |
+| Real photos | 322 | 135 | 3 | 184 |
+| AI images | 322 | 115 | 6 | 201 |
 
-- Overall discrimination is AUC 0.766; single measurements range from 0.50 to 0.65. **Classical features are rarely decisive once an image has been processed.**
+- Overall discrimination is AUC 0.942. Before the classifier for the statistical features was added it was 0.766, and only about 5% leaned to the right side.
+- **Errors are more frequent on kinds of images that were not in the training data.** Retraining that classifier with one source of real photos left out, 2–16% of those photos leaned to the AI side. With one generator left out, 0–15% of its images leaned to the photo side and 2–47% to the AI side.
 - Lateral chromatic aberration exceeded the threshold in 79 of 258 unprocessed real photos and in 4 of 1,814 AI items.
 - The checkerboard left by CFA interpolation also appears in Seedream and gpt-image-1.5 images, so it is not used as camera evidence.
 - Recent smartphone photos have not been tested.
@@ -262,7 +265,7 @@ Selecting "Also use trained models" loads small trained models and adds them to 
 | Analysis | Model | What is measured |
 |---|---|---|
 | Feature stability (RIGID) | DINOv2 ViT-S/14 (quantized, 24 MB) | How little the feature of each patch changes when slight noise is added (mean cosine similarity) |
-| Classification in feature space (UnivFD-style) | Same model, plus a classifier trained for this purpose (0.8 MB) | Output of a small neural network on the features of three crops and of the whole image. Trained on 2,606 real photos (Open Images, COCO, camera originals) and 3,226 AI images from 21 sources, each processed in two ways |
+| Classification in feature space (UnivFD-style) | Same model, plus a classifier trained for this purpose (0.8 MB) | Output of a small neural network on the features of three crops and of the whole image. Trained on about 3,500 real photos (Open Images, DIV2K, COCO, camera originals) and about 3,250 AI images from 21 sources, each processed in two ways |
 | Autoencoder reconstruction (AEROBLADE-style) | TAESD (10 MB) and the DINOv2 above | Pixel error after compressing and restoring the image with a small latent-diffusion autoencoder, and the similarity of the features before and after |
 | Mismatch of eye reflections (corneal highlights) | YuNet (0.2 MB) | Detects a face and compares where the light source is reflected in the two eyes |
 
@@ -272,13 +275,13 @@ Results with the trained models, on the 30% not used for training (classifier va
 
 | | Items | Right side | Wrong side | Undetermined |
 |---|---|---|---|---|
-| Real photos | 322 | 215 | 0 | 107 |
-| AI images | 318 | 191 | 4 | 123 |
+| Real photos | 322 | 227 | 2 | 93 |
+| AI images | 318 | 217 | 3 | 98 |
 
-- Discrimination is AUC 0.974, almost entirely from the classifier in feature space (0.976 on its own). On their own, RIGID reaches 0.65, reconstruction error 0.61 and feature similarity after reconstruction 0.66.
+- Discrimination is AUC 0.986, almost entirely from the classifier in feature space (0.980 on its own). On their own, RIGID reaches 0.65, reconstruction error 0.61 and feature similarity after reconstruction 0.66.
 - RIGID and the AEROBLADE-style measures topped out at about 0.70 across the variants tried: noise strength, whole image versus crops, four small autoencoders, and a larger DINOv2 (90 MB). Reaching the level of the original papers needs large models (DINOv2 ViT-L, the autoencoder of Stable Diffusion itself) and unprocessed images.
-- **Generalisation to unseen generators is uneven.** Retraining the classifier with one generator left out, 43–89% of that generator's images leaned to the AI side for most of them, but only 1% for gpt-image-2 (API), where 59% leaned to the photo side. One more source (a Rapidata comparison set) gave 18% and 17%.
-- Leaving out one source of real photos, 3–8% of those photos leaned to the AI side. The classifier may be relying on subject matter or image quality, so **on kinds of images it has not seen, errors are more frequent than in the table above.**
+- **Generalisation to unseen generators is uneven.** Retraining the classifier with one generator left out, 27–82% of that generator's images leaned to the AI side for most of them, but only 5% for gpt-image-2 (API), where 49% leaned to the photo side. One more source (a Rapidata comparison set) gave 20% and 12%.
+- Leaving out one source of real photos, 1–11% of those photos leaned to the AI side. The classifier may be relying on subject matter or image quality, so **on kinds of images it has not seen, errors are more frequent than in the table above.**
 - Eye reflections could be measured on only 47 items and showed no difference between photos and AI images. Treat the value as a reference.
 - For these reasons the trained models **never change the verdict** either.
 

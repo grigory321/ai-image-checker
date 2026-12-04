@@ -1,5 +1,12 @@
 export type Group =
-  'geometry' | 'light' | 'frequency' | 'sensor' | 'reconstruction' | 'local' | 'learned';
+  | 'geometry'
+  | 'light'
+  | 'frequency'
+  | 'sensor'
+  | 'reconstruction'
+  | 'local'
+  | 'statistics'
+  | 'learned';
 
 export type Unit = 'plain' | 'db' | 'degrees' | 'percent' | 'bits';
 
@@ -32,6 +39,7 @@ export const MEASURES = {
   mirrorStrength: { group: 'light', unit: 'percent' },
   mirrorShift: { group: 'light', unit: 'percent' },
   localOutliers: { group: 'local', unit: 'percent' },
+  statisticsProbe: { group: 'statistics', unit: 'plain' },
   rigidStability: { group: 'learned', unit: 'plain' },
   featureProbe: { group: 'learned', unit: 'plain' },
   autoencoderError: { group: 'learned', unit: 'plain' },

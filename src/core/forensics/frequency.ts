@@ -3,7 +3,7 @@ import { type Plane, blur, dct8, sobel } from './image';
 import { correlation, heaviness, mean } from './stats';
 import type { Measure } from './types';
 
-const TILE = 256;
+export const TILE = 256;
 const HALF = TILE / 2;
 const FIT_RINGS = [10, 90] as const;
 const TAIL_RINGS = [102, 126] as const;
@@ -35,7 +35,7 @@ function tileOrigins(src: Plane): [number, number][] {
   return origins;
 }
 
-function welch(src: Plane): Float64Array | undefined {
+export function welch(src: Plane): Float64Array | undefined {
   const origins = tileOrigins(src);
   if (origins.length === 0) return undefined;
 

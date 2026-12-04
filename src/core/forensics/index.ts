@@ -8,6 +8,7 @@ import { local } from './local';
 import { LEARNED, MODEL, type Model } from './model';
 import { reconstruction } from './reconstruction';
 import { sensor } from './sensor';
+import { classify, statistics } from './statistics';
 import type { Doubt, ForensicReport, ForensicState, Measure, Measurements, Reading } from './types';
 
 export type { Infer, ModelName } from './learned';
@@ -19,6 +20,8 @@ function collect(frame: Frame, extra: Measure[] = []): Measurements {
   const lines = geometry(frame.sketch);
   const regions = local(frame.standard);
 
+  const mixed: Measure = { id: 'statisticsProbe', value: classify(statistics(frame)) };
+
   return {
     width: frame.width,
     height: frame.height,
@@ -29,6 +32,7 @@ function collect(frame: Frame, extra: Measure[] = []): Measurements {
       ...lines.measures,
       ...light(frame.sketch),
       ...regions.measures,
+      mixed,
       ...extra,
     ].filter((item) => Number.isFinite(item.value)),
     segments: lines.segments,

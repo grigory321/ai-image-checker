@@ -13,11 +13,7 @@ interface Row {
   values: Partial<Record<MeasureId, number>>;
 }
 
-interface Score {
-  path: string;
-  kind: Row['kind'];
-  featureProbe: number;
-}
+type Score = Pick<Row, 'path' | 'kind'> & Row['values'];
 
 const TRACES: MeasureId[] = ['aberration'];
 const LEARNT: MeasureId[] = [
@@ -26,6 +22,7 @@ const LEARNT: MeasureId[] = [
   'autoencoderError',
   'autoencoderSimilarity',
 ];
+const SCORED: MeasureId[] = ['statisticsProbe', 'featureProbe'];
 const UNUSED: MeasureId[] = ['cfaTrace', 'mirrorStrength', 'mirrorShift', 'cornealMismatch'];
 const KNOTS = 11;
 const HOLDOUT = 0.3;
@@ -53,7 +50,7 @@ const quantile = (sorted: number[], q: number): number =>
   sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
 
 const unique = new Map<string, Row>();
-const scores = new Map<string, number>();
+const scores = new Map<string, Row['values']>();
 const keyOf = (row: Row | Score): string => `${row.path}|${row.kind}`;
 
 for (const line of inputs
@@ -61,19 +58,23 @@ for (const line of inputs
   .filter(Boolean)) {
   const row = JSON.parse(line) as Row | Score;
 
-  if ('featureProbe' in row) scores.set(keyOf(row), row.featureProbe);
+  if (!('values' in row)) scores.set(keyOf(row), { ...scores.get(keyOf(row)), ...row });
   else if (row.ok && (LEARNT[0] in row.values || !unique.has(keyOf(row)))) {
     unique.set(keyOf(row), row);
   }
 }
 
 for (const row of unique.values()) {
-  delete row.values.featureProbe;
-  if (scores.has(keyOf(row))) row.values.featureProbe = scores.get(keyOf(row));
+  for (const id of SCORED) {
+    const value = scores.get(keyOf(row))?.[id];
+
+    delete row.values[id];
+    if (value !== undefined) row.values[id] = value;
+  }
 }
 
 const rows = [...unique.values()];
-const web = rows.filter((row) => row.kind !== 'orig');
+const web = rows.filter((row) => row.kind !== 'orig' && row.values.statisticsProbe !== undefined);
 const held = (row: Row): boolean => hash(row.path) < HOLDOUT;
 
 const measuresOf = (row: Row): Measure[] =>

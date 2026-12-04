@@ -437,6 +437,12 @@ export const ja = {
         about: '区画ごとに調べ、周囲と性質が違う領域を示します。',
         empty: '細部のある区画が少ないため、対象外です。',
       },
+      statistics: {
+        name: '統計的特徴の解析',
+        about:
+          '周波数・隣り合う画素の関係・色など約 600 個の統計量を、実写と生成画像で調整した式にかけます。',
+        empty: '対象外です。',
+      },
       learned: {
         name: '学習済みモデルによる解析',
         about:
@@ -512,6 +518,11 @@ export const ja = {
       localOutliers: {
         name: '周囲と質感が違う区画',
         about: '細部の質が画像全体と大きく違う区画の割合。ピントの差でも出ます。',
+      },
+      statisticsProbe: {
+        name: '統計的特徴による分類',
+        about:
+          '周波数の分布、隣り合う画素の差の出方、DCT 係数、色の統計をまとめて分類した値。大きいほど生成画像寄り。',
       },
       rigidStability: {
         name: '特徴の安定性（RIGID）',

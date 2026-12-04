@@ -12,6 +12,7 @@ import {
   prepare,
 } from '../src/core/forensics/image';
 import { type Infer, embed, learned } from '../src/core/forensics/learned';
+import { classify, statistics } from '../src/core/forensics/statistics';
 import { light } from '../src/core/forensics/light';
 import { local } from '../src/core/forensics/local';
 import type { Model } from '../src/core/forensics/model';
@@ -278,6 +279,25 @@ describe('全体', () => {
     expect(valueOf(aligned.measures, 'aberration') ?? 0).toBeLessThan(4);
     expect(valueOf(fringed.measures, 'aberration')!).toBeGreaterThan(15);
     expect(fringed.measures.every((item) => Number.isFinite(item.value))).toBe(true);
+  });
+});
+
+describe('統計的特徴', () => {
+  it('620 個の有限な値を返し、分類器の値も有限', () => {
+    const features = statistics(prepare(toPixels(noisePlane(21, 30, 512))));
+
+    expect(features).toHaveLength(620);
+    expect(features.every(Number.isFinite)).toBe(true);
+    expect(Number.isFinite(classify(features))).toBe(true);
+  });
+
+  it('同じ画像からは同じ値、質感の違う画像からは違う値になる', () => {
+    const rough = statistics(prepare(toPixels(noisePlane(22, 40, 512))));
+    const again = statistics(prepare(toPixels(noisePlane(22, 40, 512))));
+    const smooth = statistics(prepare(toPixels(noisePlane(22, 4, 512))));
+
+    expect(Array.from(again)).toEqual(Array.from(rough));
+    expect(classify(smooth)).not.toBeCloseTo(classify(rough), 3);
   });
 });
 

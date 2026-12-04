@@ -17,6 +17,7 @@ const GROUPS: Group[] = [
   'sensor',
   'reconstruction',
   'local',
+  'statistics',
   'learned',
 ];
 const MODELS_STORE = 'aic.models';

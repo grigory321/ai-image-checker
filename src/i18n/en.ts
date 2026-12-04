@@ -441,6 +441,12 @@ export const en: Messages = {
         about: 'Checks block by block and marks areas that differ from their surroundings.',
         empty: 'Not applicable: too few detailed blocks.',
       },
+      statistics: {
+        name: 'Statistical features',
+        about:
+          'Puts about 600 statistics of frequency, neighbouring pixels and colour through a formula tuned on real photos and AI images.',
+        empty: 'Not applicable.',
+      },
       learned: {
         name: 'Trained-model analysis',
         about:
@@ -557,6 +563,11 @@ export const en: Messages = {
         name: 'Blocks that differ',
         about:
           'Share of blocks whose detail differs strongly from the rest. Focus differences cause it too.',
+      },
+      statisticsProbe: {
+        name: 'Classification by statistics',
+        about:
+          'A classification of the frequency profile, differences between neighbouring pixels, DCT coefficients and colour statistics. Larger means more AI-like.',
       },
       rigidStability: {
         name: 'Feature stability (RIGID)',
