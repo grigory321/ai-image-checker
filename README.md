@@ -261,9 +261,9 @@ Selecting "Also use trained models" loads small trained models and adds them to 
 
 | Analysis | Model | What is measured |
 |---|---|---|
-| Feature stability (RIGID) | DINOv2 ViT-S/14 (quantized, 24 MB) | Cosine similarity of the features before and after adding slight noise |
+| Feature stability (RIGID) | DINOv2 ViT-S/14 (quantized, 24 MB) | How little the feature of each patch changes when slight noise is added (mean cosine similarity) |
 | Classification in feature space (UnivFD-style) | Same model | Output of a linear classifier on the feature vector; the classifier was trained on the images above |
-| Autoencoder reconstruction error (AEROBLADE-style) | TAESD (10 MB) | Error after compressing and restoring the image with a small latent-diffusion autoencoder |
+| Autoencoder reconstruction (AEROBLADE-style) | TAESD (10 MB) and the DINOv2 above | Pixel error after compressing and restoring the image with a small latent-diffusion autoencoder, and the similarity of the features before and after |
 | Mismatch of eye reflections (corneal highlights) | YuNet (0.2 MB) | Detects a face and compares where the light source is reflected in the two eyes |
 
 They run on ONNX Runtime Web (WebAssembly, 15 MB). About 50 MB is loaded the first time, and the analysis takes roughly 10–20 seconds longer per image.
@@ -272,12 +272,13 @@ Results with the trained models, on the 30% not used for training:
 
 | | Items | Right side | Wrong side | Undetermined |
 |---|---|---|---|---|
-| Real photos | 237 | 103 | 0 | 134 |
-| AI images | 176 | 49 | 1 | 126 |
+| Real photos | 237 | 112 | 0 | 125 |
+| AI images | 176 | 53 | 1 | 122 |
 
-- Discrimination is AUC 0.941, almost entirely from the classifier in feature space. RIGID reaches 0.61 and reconstruction error 0.60 (with models this small the gap is far narrower than in the original papers).
+- Discrimination is AUC 0.943, almost entirely from the classifier in feature space. On their own, RIGID reaches 0.65, reconstruction error 0.60 and feature similarity after reconstruction 0.66.
+- RIGID and the AEROBLADE-style measures topped out at about 0.70 across the variants tried: noise strength, whole image versus crops, four small autoencoders, and a larger DINOv2 (90 MB). Reaching the level of the original papers needs large models (DINOv2 ViT-L, the autoencoder of Stable Diffusion itself) and unprocessed images.
 - **Generalisation to unseen generators is uneven.** Retraining with one generator left out gave AUC 0.88–0.98 for most of them, but 0.47 for gpt-image-2 (API), which was not recognised at all.
-- Leaving out one source of real photos gave 0.81 (camera originals) and 0.87 (COCO). The classifier may be relying on subject matter or image quality.
+- Leaving out one source of real photos gave 0.81 (camera originals) and 0.86 (COCO). The classifier may be relying on subject matter or image quality.
 - Eye reflections could be measured on only 47 items and showed no difference between photos and AI images. Treat the value as a reference.
 - For these reasons the trained models **never change the verdict** either.
 
