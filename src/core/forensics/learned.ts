@@ -16,7 +16,7 @@ type Colour = [Plane, Plane, Plane];
 const PATCH = 224;
 const WIDTH = 384;
 const CENTRES = [0.5, 0.27, 0.73];
-const NOISE = 8;
+const NOISE = 4;
 const MEAN = [0.485, 0.456, 0.406];
 const SCALE = [0.229, 0.224, 0.225];
 const ROUND_TRIP = 256;
@@ -27,17 +27,35 @@ const MIN_EYE_GAP = 48;
 const EYE_RADIUS = 0.18;
 const HIGHLIGHT = 200;
 
-function patch(colour: Colour, centre: number, noise: (() => number) | undefined): Float32Array {
+function crop(colour: Colour, centre: number): Float32Array {
   const { width, height } = colour[0];
-  const left = Math.round(centre * width - PATCH / 2);
-  const top = Math.round(centre * height - PATCH / 2);
+  const place = (size: number): number =>
+    Math.min(size - ROUND_TRIP, Math.max(0, Math.round(centre * size - ROUND_TRIP / 2)));
+  const left = place(width);
+  const top = place(height);
+  const out = new Float32Array(3 * ROUND_TRIP * ROUND_TRIP);
+
+  for (let channel = 0; channel < 3; channel++) {
+    for (let y = 0; y < ROUND_TRIP; y++) {
+      for (let x = 0; x < ROUND_TRIP; x++) {
+        out[(channel * ROUND_TRIP + y) * ROUND_TRIP + x] =
+          colour[channel].data[(top + y) * width + left + x] / 255;
+      }
+    }
+  }
+
+  return out;
+}
+
+function inner(image: Float32Array, noise?: () => number): Float32Array {
+  const margin = (ROUND_TRIP - PATCH) / 2;
   const out = new Float32Array(3 * PATCH * PATCH);
 
   for (let channel = 0; channel < 3; channel++) {
     for (let y = 0; y < PATCH; y++) {
       for (let x = 0; x < PATCH; x++) {
-        const value = colour[channel].data[(top + y) * width + left + x] + (noise ? noise() : 0);
-        const clipped = Math.min(255, Math.max(0, value)) / 255;
+        const value = image[(channel * ROUND_TRIP + y + margin) * ROUND_TRIP + x + margin];
+        const clipped = Math.min(1, Math.max(0, value + (noise ? noise() : 0)));
 
         out[(channel * PATCH + y) * PATCH + x] = (clipped - MEAN[channel]) / SCALE[channel];
       }
@@ -51,15 +69,15 @@ function gaussian(seed: number): () => number {
   const random = mulberry32(seed);
 
   return () =>
-    NOISE * Math.sqrt(-2 * Math.log(random() + 1e-12)) * Math.cos(2 * Math.PI * random());
+    (NOISE / 255) * Math.sqrt(-2 * Math.log(random() + 1e-12)) * Math.cos(2 * Math.PI * random());
 }
 
-function cosine(a: Float32Array, b: Float32Array): number {
+function cosine(a: Float32Array, b: Float32Array, from = 0, to = a.length): number {
   let ab = 0;
   let aa = 0;
   let bb = 0;
 
-  for (let i = 0; i < a.length; i++) {
+  for (let i = from; i < to; i++) {
     ab += a[i] * b[i];
     aa += a[i] * a[i];
     bb += b[i] * b[i];
@@ -68,30 +86,60 @@ function cosine(a: Float32Array, b: Float32Array): number {
   return ab / (Math.sqrt(aa * bb) + 1e-9);
 }
 
+const tokens = async (input: Float32Array, infer: Infer): Promise<Float32Array> =>
+  (await infer('dinov2', input, [1, 3, PATCH, PATCH]))[0];
+
+function squaredError(a: Float32Array, b: Float32Array): number {
+  let sum = 0;
+
+  for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
+
+  return sum / a.length;
+}
+
+function tokenSimilarity(a: Float32Array, b: Float32Array): number {
+  const count = a.length / WIDTH - 1;
+  let sum = 0;
+
+  for (let token = 1; token <= count; token++)
+    sum += cosine(a, b, token * WIDTH, (token + 1) * WIDTH);
+
+  return sum / count;
+}
+
 export interface Learnt {
   measures: Measure[];
   embedding?: Float32Array;
 }
 
-async function representation(colour: Colour, infer: Infer): Promise<Learnt> {
+async function views(colour: Colour, infer: Infer): Promise<Learnt> {
   if (Math.min(colour[0].width, colour[0].height) < PATCH * 2) return { measures: [] };
 
-  const embed = async (centre: number, noise?: () => number): Promise<Float32Array> =>
-    (await infer('dinov2', patch(colour, centre, noise), [1, 3, PATCH, PATCH]))[0].slice(0, WIDTH);
   const average = new Float32Array(WIDTH);
   let stability = 0;
+  let error = 0;
+  let similarity = 0;
 
   for (const [index, centre] of CENTRES.entries()) {
-    const clean = await embed(centre);
-    const noisy = await embed(centre, gaussian(index + 1));
+    const image = crop(colour, centre);
+    const [rebuilt] = await infer('taesd', image, [1, 3, ROUND_TRIP, ROUND_TRIP]);
+    const clean = await tokens(inner(image), infer);
+    const noisy = await tokens(inner(image, gaussian(index + 1)), infer);
+    const after = await tokens(inner(rebuilt), infer);
 
-    stability += cosine(clean, noisy) / CENTRES.length;
-    clean.forEach((value, i) => (average[i] += value / CENTRES.length));
+    stability += tokenSimilarity(clean, noisy) / CENTRES.length;
+    error += Math.log(squaredError(image, rebuilt) + 1e-8) / CENTRES.length;
+    similarity += cosine(clean, after, 0, WIDTH) / CENTRES.length;
+    for (let i = 0; i < WIDTH; i++) average[i] += clean[i];
   }
 
   const norm = Math.sqrt(average.reduce((sum, value) => sum + value * value, 0)) || 1;
   const embedding = average.map((value) => value / norm);
-  const measures: Measure[] = [{ id: 'rigidStability', value: stability }];
+  const measures: Measure[] = [
+    { id: 'rigidStability', value: stability },
+    { id: 'autoencoderError', value: error },
+    { id: 'autoencoderSimilarity', value: similarity },
+  ];
 
   if (LEARNED.probe.weights.length === WIDTH) {
     measures.push({ id: 'featureProbe', value: probe(embedding, LEARNED.probe) });
@@ -105,31 +153,6 @@ export function probe(embedding: ArrayLike<number>, model: Probe): number {
     (sum, weight, i) => sum + (weight * (embedding[i] - model.mean[i])) / model.spread[i],
     model.bias,
   );
-}
-
-async function roundTrip(colour: Colour, infer: Infer): Promise<Measure[]> {
-  const { width, height } = colour[0];
-  if (Math.min(width, height) < ROUND_TRIP) return [];
-
-  const left = (width - ROUND_TRIP) >> 1;
-  const top = (height - ROUND_TRIP) >> 1;
-  const input = new Float32Array(3 * ROUND_TRIP * ROUND_TRIP);
-
-  for (let channel = 0; channel < 3; channel++) {
-    for (let y = 0; y < ROUND_TRIP; y++) {
-      for (let x = 0; x < ROUND_TRIP; x++) {
-        input[(channel * ROUND_TRIP + y) * ROUND_TRIP + x] =
-          colour[channel].data[(top + y) * width + left + x] / 255;
-      }
-    }
-  }
-
-  const [rebuilt] = await infer('taesd', input, [1, 3, ROUND_TRIP, ROUND_TRIP]);
-  let error = 0;
-
-  for (let i = 0; i < input.length; i++) error += (rebuilt[i] - input[i]) ** 2;
-
-  return [{ id: 'autoencoderError', value: Math.log(error / input.length + 1e-8) }];
 }
 
 interface Face {
@@ -237,14 +260,7 @@ export async function learned(frame: Frame, infer: Infer): Promise<Learnt> {
     fit(frame.green, STANDARD_SIDE),
     fit(frame.blue, STANDARD_SIDE),
   ];
-  const features = await representation(colour, infer);
+  const seen = await views(colour, infer);
 
-  return {
-    measures: [
-      ...features.measures,
-      ...(await roundTrip(colour, infer)),
-      ...(await cornea(frame, infer)),
-    ],
-    embedding: features.embedding,
-  };
+  return { ...seen, measures: [...seen.measures, ...(await cornea(frame, infer))] };
 }

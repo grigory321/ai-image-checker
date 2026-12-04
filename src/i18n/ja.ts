@@ -516,7 +516,7 @@ export const ja = {
       rigidStability: {
         name: '特徴の安定性（RIGID）',
         about:
-          'わずかなノイズを加えたときに、視覚モデルの特徴がどれだけ変わらないか（コサイン類似度）。',
+          'わずかなノイズを加えたときに、視覚モデルの各パッチの特徴がどれだけ変わらないか（コサイン類似度の平均）。',
       },
       featureProbe: {
         name: '特徴空間での分類（UnivFD 方式）',
@@ -525,6 +525,11 @@ export const ja = {
       autoencoderError: {
         name: '自己符号化器の再構築誤差（AEROBLADE 方式）',
         about: '潜在拡散モデルの軽量な自己符号化器で圧縮して戻したときの誤差（対数）。',
+      },
+      autoencoderSimilarity: {
+        name: '再構築前後の特徴の類似度（AEROBLADE 方式）',
+        about:
+          '自己符号化器で圧縮して戻した画像と元の画像を、視覚モデルの特徴で比べた類似度。高いほどよく再現されています。',
       },
       cornealMismatch: {
         name: '両目の反射のずれ',

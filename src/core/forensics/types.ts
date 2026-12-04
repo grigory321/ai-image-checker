@@ -35,6 +35,7 @@ export const MEASURES = {
   rigidStability: { group: 'learned', unit: 'plain' },
   featureProbe: { group: 'learned', unit: 'plain' },
   autoencoderError: { group: 'learned', unit: 'plain' },
+  autoencoderSimilarity: { group: 'learned', unit: 'plain' },
   cornealMismatch: { group: 'light', unit: 'percent' },
 } as const satisfies Record<string, { group: Group; unit: Unit }>;
 

@@ -561,7 +561,7 @@ export const en: Messages = {
       rigidStability: {
         name: 'Feature stability (RIGID)',
         about:
-          'How little the features of a vision model change when slight noise is added (cosine similarity).',
+          'How little the patch features of a vision model change when slight noise is added (mean cosine similarity).',
       },
       featureProbe: {
         name: 'Classification in feature space (UnivFD-style)',
@@ -572,6 +572,11 @@ export const en: Messages = {
         name: 'Autoencoder reconstruction error (AEROBLADE-style)',
         about:
           'Error after compressing and restoring the image with a small latent-diffusion autoencoder (logarithmic).',
+      },
+      autoencoderSimilarity: {
+        name: 'Feature similarity after reconstruction (AEROBLADE-style)',
+        about:
+          'Similarity, in the features of a vision model, between the image and its autoencoder reconstruction. Higher means it is reproduced better.',
       },
       cornealMismatch: {
         name: 'Mismatch of eye reflections',

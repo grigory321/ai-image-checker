@@ -16,7 +16,12 @@ interface Row {
 }
 
 const TRACES: MeasureId[] = ['aberration'];
-const LEARNT: MeasureId[] = ['rigidStability', 'featureProbe', 'autoencoderError'];
+const LEARNT: MeasureId[] = [
+  'rigidStability',
+  'featureProbe',
+  'autoencoderError',
+  'autoencoderSimilarity',
+];
 const UNUSED: MeasureId[] = ['cfaTrace', 'mirrorStrength', 'mirrorShift', 'cornealMismatch'];
 const KNOTS = 11;
 const HOLDOUT = 0.3;
@@ -289,7 +294,7 @@ for (const source of new Set(embedded.map((row) => row.source))) {
   );
 }
 
-for (const id of ['rigidStability', 'autoencoderError'] as const) {
+for (const id of ['rigidStability', 'autoencoderError', 'autoencoderSimilarity'] as const) {
   const value = auc(
     holdout.flatMap((row) =>
       row.values[id] === undefined ? [] : [[row.values[id], row.label] as const],

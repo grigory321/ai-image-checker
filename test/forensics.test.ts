@@ -309,7 +309,7 @@ describe('学習済みモデルによる解析', () => {
 
     if (model === 'dinov2') {
       const out = new Float32Array(257 * 384);
-      for (let i = 0; i < 384; i++) out[i] = data[i * 97] + Math.sin(i);
+      for (let i = 0; i < out.length; i++) out[i] = data[i] + Math.sin(i);
 
       return [out];
     }
@@ -334,6 +334,7 @@ describe('学習済みモデルによる解析', () => {
 
     expect(valueOf(result.measures, 'rigidStability')!).toBeGreaterThan(0.5);
     expect(valueOf(result.measures, 'autoencoderError')!).toBeLessThan(0);
+    expect(valueOf(result.measures, 'autoencoderSimilarity')!).toBeGreaterThan(0.5);
     expect(result.embedding).toHaveLength(384);
     expect(Math.hypot(...result.embedding!)).toBeCloseTo(1, 4);
   });
