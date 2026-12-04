@@ -379,4 +379,177 @@ export const en: Messages = {
       format: 'The reply from OpenAI could not be read.',
     },
   },
+
+  forensics: {
+    title: 'Feature analysis (for reference)',
+    about:
+      'Measures geometry, frequency, noise and other features, and combines them against measurements of real photos and AI images. This is for reference only and does not change the result above.',
+    running: 'Analysing features',
+    failed: 'The feature analysis could not be finished.',
+    gauge: 'Resemblance to AI images',
+    accuracy:
+      'On the validation images ({photos} photos, {synthetic} AI images), {photoHits} photos and {syntheticHits} AI images leaned the right way, {photoErrors} photos and {syntheticErrors} AI images the wrong way, and the rest could not be determined. Recent smartphone photos have not been tested.',
+    heatmap: 'Show areas that differ from their surroundings',
+    lines: 'Show detected lines',
+    traces: 'Camera traces',
+    state: {
+      synthetic: 'The statistics resemble an AI image',
+      camera: 'The statistics resemble a camera photo',
+      undetermined: 'Cannot be determined',
+    },
+    doubt: {
+      small: 'The image is too small to measure the features reliably.',
+      flat: 'There are too few flat or detailed areas to measure.',
+      mixed: 'Photo-like and AI-like features are mixed.',
+      conflict: 'Camera traces are present, so the AI-like result is not adopted.',
+    },
+    lean: {
+      synthetic: 'AI-like',
+      camera: 'Photo-like',
+      trace: 'Camera trace',
+    },
+    groups: {
+      geometry: {
+        name: 'Geometry',
+        about: 'Detects straight lines and checks vanishing points and perspective.',
+        empty: 'Not applicable: too few straight lines.',
+      },
+      light: {
+        name: 'Light and reflections',
+        about: 'Checks whether a reflection on water or a floor agrees with the scene.',
+        empty: 'Not applicable: no reflection was found.',
+      },
+      frequency: {
+        name: 'Frequency',
+        about: 'Looks at the statistics of fine detail with FFT, DCT and wavelets.',
+        empty: 'Not applicable: the image is too small.',
+      },
+      sensor: {
+        name: 'Sensor noise',
+        about: 'Looks for traces of the sensor, the lens and in-camera processing.',
+        empty: 'Not applicable: too few flat areas.',
+      },
+      reconstruction: {
+        name: 'Reconstruction error',
+        about: 'Measures the information lost by prediction and by shrinking and restoring.',
+        empty: 'Not applicable: the image is too small.',
+      },
+      local: {
+        name: 'Local regions',
+        about: 'Checks block by block and marks areas that differ from their surroundings.',
+        empty: 'Not applicable: too few detailed blocks.',
+      },
+    },
+    measures: {
+      spectrumSlope: { name: 'Spectrum slope', about: 'How quickly finer detail gets weaker.' },
+      spectrumTail: {
+        name: 'High-frequency excess',
+        about: 'Whether the finest detail is above or below what the slope predicts.',
+      },
+      spectrumPeak: {
+        name: 'Periodic peak',
+        about: 'A frequency that stands out. Upscaling and generator grids produce it.',
+      },
+      spectrumAnisotropy: {
+        name: 'Directional bias',
+        about: 'How much fine detail differs between axis-aligned and diagonal directions.',
+      },
+      dctKurtosis: {
+        name: 'DCT coefficient distribution',
+        about: 'Tail weight of the frequency components of 8×8 blocks.',
+      },
+      waveletKurtosis: {
+        name: 'Wavelet coefficient distribution',
+        about: 'Tail weight of local fine detail.',
+      },
+      waveletScale: {
+        name: 'Detail scale ratio',
+        about: 'Energy of the finest level relative to the next one.',
+      },
+      waveletParent: {
+        name: 'Cross-scale coupling',
+        about: 'How closely fine detail follows coarser edges.',
+      },
+      autocorrPeak: {
+        name: 'Autocorrelation peak',
+        about: 'How strongly the noise repeats at a fixed spacing.',
+      },
+      gradientKurtosis: {
+        name: 'Gradient distribution',
+        about: 'Tail weight of brightness changes.',
+      },
+      edgeSharpness: {
+        name: 'Edge sharpness',
+        about: 'How often strong edges rise within one or two pixels.',
+      },
+      noiseLevel: {
+        name: 'Noise level',
+        about: 'Size of the noise left in flat areas (logarithmic).',
+      },
+      noiseUniformity: {
+        name: 'Noise unevenness',
+        about: 'How much the noise level varies from place to place.',
+      },
+      noiseSlope: {
+        name: 'Noise versus brightness',
+        about: 'On a sensor, brighter areas carry more noise (rank correlation).',
+      },
+      noiseKurtosis: { name: 'Noise distribution', about: 'Tail weight of the noise.' },
+      noiseCorrelation: {
+        name: 'Neighbouring noise correlation',
+        about: 'Coupling between adjacent pixels caused by interpolation and processing.',
+      },
+      cfaTrace: {
+        name: 'Two-pixel checkerboard',
+        about:
+          'Regularity left by colour-filter (CFA) interpolation. Some generators show it too, so it is for reference only.',
+      },
+      aberration: {
+        name: 'Lateral chromatic aberration',
+        about: 'Whether the red–blue shift grows steadily from the centre outwards (t value).',
+      },
+      codingCost: {
+        name: 'Predictive coding cost',
+        about: 'Information per pixel when each pixel is predicted from its neighbours.',
+      },
+      codingScale: {
+        name: 'Coding cost across scales',
+        about: 'Difference in information between full and half resolution.',
+      },
+      resampleError: {
+        name: 'Reconstruction error',
+        about: 'Share of detail lost by halving and restoring the image (logarithmic).',
+      },
+      vanishingSupport: {
+        name: 'Lines explained by vanishing points',
+        about: 'Share of detected lines that head for up to three vanishing points.',
+      },
+      vanishingResidual: {
+        name: 'Deviation from vanishing points',
+        about: 'Average angle by which lines miss their vanishing point.',
+      },
+      perspectiveConflict: {
+        name: 'Perspective disagreement',
+        about: 'Difference between the vanishing directions found in each half of the image.',
+      },
+      cameraConsistency: {
+        name: 'Camera consistency',
+        about:
+          'Disagreement between focal lengths derived from three vanishing points (0 is consistent).',
+      },
+      mirrorStrength: {
+        name: 'Mirror agreement',
+        about: 'How well the image matches itself when folded on a horizontal axis.',
+      },
+      mirrorShift: {
+        name: 'Mirror offset',
+        about: 'Sideways offset between a reflection and the scene (share of the width).',
+      },
+      localOutliers: {
+        name: 'Blocks that differ',
+        about:
+          'Share of blocks whose detail differs strongly from the rest. Focus differences cause it too.',
+      },
+    },
+  },
 };

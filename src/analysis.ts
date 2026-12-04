@@ -1,8 +1,11 @@
 import { type AnalysisPart, finalizeAnalysis } from './core/analyze';
+import type { ForensicReport } from './core/forensics';
 import type {
   DeepRequest,
   DeepResponse,
   DeepStage,
+  ForensicRequest,
+  ForensicResponse,
   GeometryRequest,
   GeometryResponse,
   GeometryWanted,
@@ -14,7 +17,7 @@ import type {
   WorkerResponse,
 } from './worker';
 
-type Outgoing = WorkerRequest | PartRequest | GeometryRequest | DeepRequest;
+type Outgoing = WorkerRequest | PartRequest | GeometryRequest | DeepRequest | ForensicRequest;
 
 const spawn = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
@@ -50,6 +53,7 @@ export class Analyzer {
   private parallel = (navigator.hardwareConcurrency ?? 2) >= 3;
   private deepWorker?: Worker;
   private deepBusy = false;
+  private forensicWorker?: Worker;
 
   readonly autoDeepByDefault = (navigator.hardwareConcurrency ?? 2) >= 4;
 
@@ -97,6 +101,22 @@ export class Analyzer {
       worker.removeEventListener('message', onMessage);
       if (this.deepWorker === worker) this.deepBusy = false;
     }
+  }
+
+  async forensics(id: number, file: Blob): Promise<ForensicReport> {
+    this.forensicWorker?.terminate();
+
+    const worker = (this.forensicWorker = spawn());
+    const response = await ask<ForensicResponse>(worker, { id, kind: 'forensics', file });
+
+    if (this.forensicWorker === worker) {
+      worker.terminate();
+      this.forensicWorker = undefined;
+    }
+
+    if (!response.report) throw new Error(response.error);
+
+    return response.report;
   }
 
   cancelDeep(): void {

@@ -31,6 +31,7 @@ This README is self-contained: the verdicts, the mechanism, the validation numbe
   - [2. Watermarks](#2-watermarks)
   - [3. Pixel fingerprints](#3-pixel-fingerprints)
   - [4. Supporting signals](#4-supporting-signals)
+  - [5. Feature analysis (for reference)](#5-feature-analysis-for-reference)
   - [The pipeline](#the-pipeline)
   - [Why editing does not hide it](#why-editing-does-not-hide-it)
   - [Avoiding false positives](#avoiding-false-positives)
@@ -221,6 +222,55 @@ Displayed but never decisive on their own.
 - **Panel matching** — seams in comparison images and collages are detected and each panel is matched for keys and sparkles. Only straight, pixel-aligned seams work; diagonally stacked collages and blurred composites cannot be split.
 - **Official detector cross-check (optional)** — sends the image to OpenAI's content provenance API (`/v1/content_provenance_checks`) with the user's key and shows the C2PA / SynthID results side by side.
 
+### 5. Feature analysis (for reference)
+
+Apart from watermarks and fingerprints, the app measures statistical, geometric and optical features of the picture itself and shows them under the result as "Feature analysis (for reference)". **This analysis never changes the verdict**, because classical features alone barely separate real photos from recent AI images (see the validation below).
+
+| Analysis | What is measured |
+|---|---|
+| Geometry | Line detection and vanishing-point estimation (RANSAC): share of lines explained by vanishing points, deviation from them, disagreement between the vanishing points found in each half of the image, consistency of the focal length derived from three vanishing points |
+| Light and reflections | Agreement and sideways offset of a reflection on water or a floor (mirror image about a horizontal axis) |
+| Frequency | FFT (spectrum slope, high-frequency excess, periodic peaks, directional bias), DCT coefficient distribution, wavelet coefficient distribution and cross-scale relations, autocorrelation peaks, gradient distribution, edge sharpness |
+| Sensor noise | Level, unevenness, distribution and neighbour correlation of the noise residual, noise versus brightness, the two-pixel checkerboard left by CFA interpolation, lateral chromatic aberration |
+| Reconstruction error | Predictive coding cost (MED predictor), coding cost across scales, error after shrinking and restoring |
+| Local regions | Compares the detail of each block and shows areas that differ from their surroundings as a heat map |
+
+**Fusion and confidence correction**
+
+- The image is first brought to a long side of 1024 pixels and the equivalent of JPEG quality 90, so that file format and resolution influence the result as little as possible.
+- Each measurement is converted to a rank against the distributions of real photos and AI images and combined by logistic regression into one value (resemblance to AI images). The weights are produced by `scripts/train-forensics.ts` and stored in `src/core/forensics/model.ts`.
+- "Resembles an AI image" or "resembles a camera photo" is shown only beyond the 99th percentile of the opposite class on the training images; everything in between is reported as **cannot be determined**. Small images, flat images and a conflict with camera traces (lateral chromatic aberration) are also reported as undeterminable.
+
+**Validation**
+
+262 real photos and 615 images from 20 generators were measured after processing that imitates web distribution (resizing to a long side of 900–2400 pixels and JPEG quality 72–95). Results on the 30% not used for training:
+
+| | Items | Right side | Wrong side | Undetermined |
+|---|---|---|---|---|
+| Real photos | 170 | 4 | 0 | 166 |
+| AI images | 320 | 12 | 2 | 306 |
+
+- Overall discrimination is AUC 0.745; single measurements range from 0.50 to 0.65. **Classical features are rarely decisive once an image has been processed.**
+- Lateral chromatic aberration exceeded the threshold in 79 of 258 unprocessed real photos and in 4 of 1,784 AI items.
+- The checkerboard left by CFA interpolation also appears in Seedream and gpt-image-1.5 images, so it is not used as camera evidence.
+- The real photos are mostly from 2000s–2010s cameras; recent smartphone photos have not been tested.
+
+**Methods that are not included**
+
+The following methods need trained model weights (tens of megabytes to more than a gigabyte) or estimates from another model, so they are not part of this dependency-free, browser-only app.
+
+| Method | What it needs |
+|---|---|
+| AEROBLADE | Autoencoders of latent diffusion models |
+| DIRE | Inversion and reconstruction with a diffusion model |
+| ZED | A lossless coding model trained on real images |
+| RIGID | A vision model such as DINOv2 |
+| UnivFD | CLIP features and a classifier |
+| Corneal specular highlights | Face and eye localisation |
+| Depth and scale analysis | Monocular depth estimation |
+
+Generator fingerprinting is what section 3 (pixel fingerprints) does.
+
 ### The pipeline
 
 ```
@@ -232,7 +282,8 @@ load image
    ├─ 4. match fingerprints ── normalized coords, per-size noise, 16px tiles, decoders
    ├─ 5. supporting signs ── lattices, resolution, JPEG quality, flattening, upsampler noise
    ├─ 6. verdict ─────────── rank evidence, decide from the strongest and their agreement
-   └─ 7. a closer look ─────── only when nothing matched: brute-force warps, perspective, panels
+   ├─ 7. a closer look ─────── only when nothing matched: brute-force warps, perspective, panels
+   └─ 8. feature analysis ──── runs in a separate Worker after the result is shown (never changes the verdict)
 ```
 
 Steps 1–5 include three heavy, mutually independent jobs, so they run in three Web Workers and are combined before step 6.
@@ -423,6 +474,7 @@ The real-photo controls are mostly 2000s–2010s camera and phone photos; recent
 │   └── assets/                keys (.bin) and fonts
 ├── test/                      unit tests on synthetic data (vitest)
 ├── scripts/subset-fonts.mjs   font subsetting
+├── scripts/train-forensics.ts fits the fusion weights of the feature analysis
 ├── public/                    files served as-is (icon, font licences)
 ├── assets/readme/             images used by this README
 └── .github/workflows/         CI and GitHub Pages
@@ -442,6 +494,7 @@ The analysis core is split into 36 files:
 | `dwtdct.ts` / `stealth.ts` / `visible.ts` | Decodable and visible watermarks |
 | `spectral.ts` / `lattice.ts` / `processing.ts` | Statistical signs and processing traces |
 | `fft.ts` / `phasetest.ts` / `bytes.ts` / `types.ts` | Shared maths and types |
+| `forensics/` | Feature analysis (geometry, reflections, frequency, sensor noise, reconstruction error, local regions) and fusion |
 
 ## Development
 

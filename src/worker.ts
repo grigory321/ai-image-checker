@@ -9,6 +9,7 @@ import {
 } from './core/analyze';
 import { type GeometryHints, geometryHints, warmCanvasKeys } from './core/canvasevidence';
 import type { CanvasKey } from './core/canvaskey';
+import { type ForensicReport, analyzeForensics } from './core/forensics';
 import type { AnalysisResult, Pixels } from './core/types';
 
 export interface WorkerRequest {
@@ -196,6 +197,25 @@ async function deep(req: DeepRequest): Promise<DeepResponse> {
   }
 }
 
+export interface ForensicRequest {
+  id: number;
+  kind: 'forensics';
+  file: Blob;
+}
+export interface ForensicResponse {
+  id: number;
+  report?: ForensicReport;
+  error?: string;
+}
+
+async function forensics(req: ForensicRequest): Promise<ForensicResponse> {
+  try {
+    return { id: req.id, report: analyzeForensics(await decode(req.file)) };
+  } catch (err) {
+    return { id: req.id, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 let warming = false;
 
 async function warm(): Promise<void> {
@@ -209,7 +229,13 @@ async function warm(): Promise<void> {
 
 self.onmessage = async (
   e: MessageEvent<
-    WorkerRequest | PartRequest | WarmRequest | GeometryRequest | HintsMessage | DeepRequest
+    | WorkerRequest
+    | PartRequest
+    | WarmRequest
+    | GeometryRequest
+    | HintsMessage
+    | DeepRequest
+    | ForensicRequest
   >,
 ) => {
   if ('kind' in e.data && e.data.kind === 'warm') {
@@ -222,6 +248,10 @@ self.onmessage = async (
   }
   if ('kind' in e.data && e.data.kind === 'geometry') {
     (self as unknown as Worker).postMessage(await geometry(e.data));
+    return;
+  }
+  if ('kind' in e.data && e.data.kind === 'forensics') {
+    (self as unknown as Worker).postMessage(await forensics(e.data));
     return;
   }
   if ('kind' in e.data && e.data.kind === 'deep') {

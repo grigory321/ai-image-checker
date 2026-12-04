@@ -10,6 +10,7 @@ const RAW_LIMIT = 6000;
 
 export interface ReportView {
   deepSlot: HTMLElement;
+  forensicSlot: HTMLElement;
   update(result: AnalysisResult): void;
 }
 
@@ -23,7 +24,7 @@ interface ReportInput {
 let shown: { file: Blob; url: string } | undefined;
 let busyTimer: number | undefined;
 
-function preview(file: Blob): string {
+export function preview(file: Blob): string {
   if (shown?.file === file) return shown.url;
   if (shown) URL.revokeObjectURL(shown.url);
 
@@ -325,6 +326,7 @@ export function renderReport(root: HTMLElement, input: ReportInput): ReportView 
   const result = response.result!;
   const url = preview(file);
   const deepSlot = h('section', { class: 'panel', hidden: '' });
+  const forensicSlot = h('section', { class: 'panel', hidden: '' });
   let main = mainArea(url, response);
 
   root.hidden = false;
@@ -335,6 +337,7 @@ export function renderReport(root: HTMLElement, input: ReportInput): ReportView 
       sheetHead(facts(name, result), onAgain),
       main,
       deepSlot,
+      forensicSlot,
       officialPanel(file, name),
       rawData(result),
     ),
@@ -342,6 +345,7 @@ export function renderReport(root: HTMLElement, input: ReportInput): ReportView 
 
   return {
     deepSlot,
+    forensicSlot,
     update(next: AnalysisResult): void {
       const fresh = mainArea(url, { ...response, result: next });
       main.replaceWith(fresh);

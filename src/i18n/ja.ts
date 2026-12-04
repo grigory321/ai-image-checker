@@ -376,6 +376,138 @@ export const ja = {
       format: 'OpenAI の応答を読み取れませんでした。',
     },
   },
+
+  forensics: {
+    title: '特徴解析（参考）',
+    about:
+      '幾何・周波数・ノイズなどの特徴を測り、実写と生成画像の測定値に照らして統合します。この結果は参考で、上の判定結果には影響しません。',
+    running: '特徴を解析しています',
+    failed: '特徴解析を完了できませんでした。',
+    gauge: '生成画像らしさ',
+    accuracy:
+      '検証用の画像（写真 {photos} 件・生成画像 {synthetic} 件）で、正しい側に寄ったのは写真 {photoHits} 件・生成画像 {syntheticHits} 件、逆の結果は写真 {photoErrors} 件・生成画像 {syntheticErrors} 件で、残りは判定不能でした。最近のスマートフォンの写真では未検証です。',
+    heatmap: '周囲と質感が違う領域を表示',
+    lines: '検出した直線を表示',
+    traces: 'カメラ由来の痕跡',
+    state: {
+      synthetic: '統計的な特徴は生成画像に近い',
+      camera: '統計的な特徴は撮影された写真に近い',
+      undetermined: '判定不能',
+    },
+    doubt: {
+      small: '画像が小さく、特徴を安定して測れません。',
+      flat: '平坦な部分や細部が少なく、測れる特徴が足りません。',
+      mixed: '写真寄りの特徴と生成画像寄りの特徴が混ざっています。',
+      conflict: 'カメラ由来の痕跡があるため、生成画像寄りの結果は採用しません。',
+    },
+    lean: {
+      synthetic: '生成画像寄り',
+      camera: '写真寄り',
+      trace: 'カメラの痕跡',
+    },
+    groups: {
+      geometry: {
+        name: '幾何学解析',
+        about: '直線を検出し、消失点とパースの整合を調べます。',
+        empty: '直線が少ないため、対象外です。',
+      },
+      light: {
+        name: '光源・反射解析',
+        about: '水面や床への反射が、実像と整合しているかを調べます。',
+        empty: '反射とみられる部分が無いため、対象外です。',
+      },
+      frequency: {
+        name: '周波数解析',
+        about: 'FFT・DCT・ウェーブレットで、細部の統計を調べます。',
+        empty: '画像が小さいため、対象外です。',
+      },
+      sensor: {
+        name: '撮像ノイズ解析',
+        about: '撮像素子・レンズ・現像処理に由来する痕跡を調べます。',
+        empty: '平坦な部分が少ないため、対象外です。',
+      },
+      reconstruction: {
+        name: '再構築誤差解析',
+        about: '予測や縮小・復元で失われる情報量を調べます。',
+        empty: '画像が小さいため、対象外です。',
+      },
+      local: {
+        name: '局所領域解析',
+        about: '区画ごとに調べ、周囲と性質が違う領域を示します。',
+        empty: '細部のある区画が少ないため、対象外です。',
+      },
+    },
+    measures: {
+      spectrumSlope: { name: 'スペクトルの傾き', about: '細部ほど弱くなる度合い。' },
+      spectrumTail: {
+        name: '高周波の過不足',
+        about: '最も細かい成分が、傾きから予想される量より多いか少ないか。',
+      },
+      spectrumPeak: {
+        name: '周期的なピーク',
+        about: '特定の周波数だけが強い箇所。拡大処理や生成時の格子で現れます。',
+      },
+      spectrumAnisotropy: { name: '方向による偏り', about: '縦横と斜めで細部の量が違う度合い。' },
+      dctKurtosis: { name: 'DCT 係数の分布', about: '8×8 ブロックの周波数成分の裾の重さ。' },
+      waveletKurtosis: { name: 'ウェーブレット係数の分布', about: '局所的な細部の裾の重さ。' },
+      waveletScale: { name: '細部の階層比', about: '最も細かい層と一段粗い層のエネルギーの比。' },
+      waveletParent: { name: '階層間の連動', about: '粗い層の輪郭に、細かい層が伴う度合い。' },
+      autocorrPeak: { name: '自己相関のピーク', about: 'ノイズ成分が一定の間隔で繰り返す度合い。' },
+      gradientKurtosis: { name: '勾配の分布', about: '明るさの変化の裾の重さ。' },
+      edgeSharpness: { name: '輪郭の鋭さ', about: '強い輪郭が 1〜2 画素で立ち上がる度合い。' },
+      noiseLevel: { name: 'ノイズの量', about: '平坦な部分に残るノイズの大きさ（対数）。' },
+      noiseUniformity: { name: 'ノイズのむら', about: '場所ごとのノイズ量のばらつき。' },
+      noiseSlope: {
+        name: '明るさとノイズの関係',
+        about: '撮像素子では、明るいほどノイズが増えます（順位相関）。',
+      },
+      noiseKurtosis: { name: 'ノイズの分布', about: 'ノイズの裾の重さ。' },
+      noiseCorrelation: {
+        name: '隣接画素のノイズの相関',
+        about: '補間や現像処理で生じる、隣り合う画素の連動。',
+      },
+      cfaTrace: {
+        name: '市松状の 2 画素周期',
+        about:
+          'カラーフィルター配列（CFA）の補間で生じる規則性。一部の生成 AI にも現れるため、参考値です。',
+      },
+      aberration: {
+        name: '倍率色収差',
+        about: '赤と青のずれが、中心から外へ一貫して増えているか（t 値）。',
+      },
+      codingCost: {
+        name: '予測符号化の符号長',
+        about: '周囲の画素から予測したときの、1 画素あたりの情報量。',
+      },
+      codingScale: { name: '解像度による符号長の差', about: '原寸と 1/2 での情報量の差。' },
+      resampleError: {
+        name: '再構築誤差',
+        about: '1/2 に縮小して戻したときに失われる細部の割合（対数）。',
+      },
+      vanishingSupport: {
+        name: '消失点で説明できる線',
+        about: '検出した直線のうち、3 つまでの消失点に向かう線の割合。',
+      },
+      vanishingResidual: { name: '消失点からのずれ', about: '線が消失点から外れる角度の平均。' },
+      perspectiveConflict: {
+        name: 'パースの食い違い',
+        about: '同じ向きの線を画像の半分ずつで調べたときの、消失点の方向の差。',
+      },
+      cameraConsistency: {
+        name: 'カメラとしての整合',
+        about: '3 つの消失点から求めた焦点距離の食い違い（0 に近いほど整合）。',
+      },
+      mirrorStrength: { name: '鏡像の一致', about: '水平な軸で折り返した上下の一致度。' },
+      mirrorShift: {
+        name: '鏡像の横ずれ',
+        about: '反射と実像の横方向のずれ（画像の幅に対する割合）。',
+      },
+      localOutliers: {
+        name: '周囲と質感が違う区画',
+        about: '細部の質が画像全体と大きく違う区画の割合。ピントの差でも出ます。',
+      },
+    },
+  },
 };
 
 export type Messages = typeof ja;

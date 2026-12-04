@@ -10,6 +10,7 @@ import { KNOWN_WATERMARKS, encodeDwtDct } from './core/dwtdct';
 import type { AnalysisResult } from './core/types';
 import { LANGS, type Lang, applyStatic, onLangChange, setLang, t } from './i18n';
 import { type DeepPanel, createDeep } from './ui/deep';
+import { type ForensicPanel, createForensics } from './ui/forensics';
 import { renderBusy, renderFailure, renderReport } from './ui/report';
 import type { WorkerResponse } from './worker';
 
@@ -23,6 +24,7 @@ type Shown =
       response: WorkerResponse;
       result: AnalysisResult;
       deep?: DeepPanel;
+      forensics?: ForensicPanel;
     };
 
 document.documentElement.dataset.app = 'ready';
@@ -55,7 +57,7 @@ function show(next: Shown): void {
     return;
   }
 
-  const { file, name, response, result, deep } = next;
+  const { file, name, response, result, deep, forensics } = next;
   const view = renderReport(report, {
     file,
     name,
@@ -64,6 +66,7 @@ function show(next: Shown): void {
   });
 
   deep?.attach(view.deepSlot);
+  forensics?.attach(view.forensicSlot);
 }
 
 function deepFor(id: number, file: Blob, response: WorkerResponse): DeepPanel | undefined {
@@ -105,6 +108,9 @@ async function analyze(file: Blob, name: string): Promise<void> {
     response,
     result: response.result,
     deep: deepFor(id, file, response),
+    forensics: response.pixelNote
+      ? undefined
+      : createForensics(file, () => analyzer.forensics(id, file)),
   });
 }
 
